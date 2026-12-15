@@ -5874,3 +5874,96 @@ index b6f6a4e..57aaa5d 100644
 +		})
 +	}
 +}
+diff --git a/javascript/packages/core/utils/time-utils.ts b/javascript/packages/core/utils/time-utils.ts
+--- a/javascript/packages/core/utils/time-utils.ts
++++ b/javascript/packages/core/utils/time-utils.ts
+@@ -14,6 +14,16 @@
+ export function toEpochSeconds(timestamp: string | number): number {
+   const seconds = Number(timestamp);
+   return isNaN(seconds) ? Date.parse(String(timestamp)) / 1000 : seconds;
++}
++
++/**
++ * Rollout conditions from native controllers use seconds, while some deployment
++ * plugins report milliseconds. Studio's date cells consume seconds.
++ */
++export function rolloutTimestampSeconds(timestamp?: string | number | bigint): number | undefined {
++  const value = Number(timestamp);
++  if (!Number.isSafeInteger(value) || value <= 0) return undefined;
++  return value >= 100_000_000_000 ? Math.floor(value / 1000) : value;
+ }
+ 
+ /**
+diff --git a/javascript/packages/core/config/entities/deployment/detail.ts b/javascript/packages/core/config/entities/deployment/detail.ts
+--- a/javascript/packages/core/config/entities/deployment/detail.ts
++++ b/javascript/packages/core/config/entities/deployment/detail.ts
+@@ -1,4 +1,5 @@
+ import { CellType } from '#core/components/cell/constants';
++import { rolloutTimestampSeconds } from '#core/utils/time-utils';
+ import { TAG_COLOR } from '#core/components/tag/constants';
+ import { TASK_STATE } from '#core/components/views/execution/constants';
+ import { DeploymentInfoPage } from './deployment-info-page';
+@@ -57,10 +58,8 @@
+               id: 'lastUpdatedTimestamp',
+               label: 'Last updated',
+               type: CellType.DATE,
+-              accessor: (record: { lastUpdatedTimestamp?: string | number | bigint }) => {
+-                const ts = record.lastUpdatedTimestamp;
+-                return ts ? Math.floor(Number(ts) / 1000) : undefined;
+-              },
++              accessor: (record: { lastUpdatedTimestamp?: string | number | bigint }) =>
++                rolloutTimestampSeconds(record.lastUpdatedTimestamp),
+             },
+             {
+               // taskState is the stateBuilder result, injected by TaskHeader, so the
+diff --git a/javascript/packages/core/config/entities/targets/detail.ts b/javascript/packages/core/config/entities/targets/detail.ts
+--- a/javascript/packages/core/config/entities/targets/detail.ts
++++ b/javascript/packages/core/config/entities/targets/detail.ts
+@@ -1,4 +1,5 @@
+ import { CellType } from '#core/components/cell/constants';
++import { rolloutTimestampSeconds } from '#core/utils/time-utils';
+ import { TASK_STATE } from '#core/components/views/execution/constants';
+ import { ConditionStatus, INFERENCE_SERVER_STATE_CELL } from './shared';
+ 
+@@ -43,10 +44,8 @@
+               id: 'lastUpdatedTimestamp',
+               label: 'Last updated',
+               type: CellType.DATE,
+-              accessor: (record: { lastUpdatedTimestamp?: string | number | bigint }) => {
+-                const ts = record.lastUpdatedTimestamp;
+-                return ts ? Math.floor(Number(ts) / 1000) : undefined;
+-              },
++              accessor: (record: { lastUpdatedTimestamp?: string | number | bigint }) =>
++                rolloutTimestampSeconds(record.lastUpdatedTimestamp),
+             },
+           ],
+         },
+diff --git a/javascript/packages/core/utils/__tests__/time-utils.test.ts b/javascript/packages/core/utils/__tests__/time-utils.test.ts
+--- a/javascript/packages/core/utils/__tests__/time-utils.test.ts
++++ b/javascript/packages/core/utils/__tests__/time-utils.test.ts
+@@ -4,10 +4,25 @@
+   getDateFromEpochSeconds,
+   getEpochSecondsFromDate,
+   parseIsoString,
++  rolloutTimestampSeconds,
+   toEpochSeconds,
+ } from '../time-utils';
+ 
+ describe('time-utils', () => {
++  describe('rolloutTimestampSeconds', () => {
++    test('normalizes native seconds and older plugin milliseconds', () => {
++      expect(rolloutTimestampSeconds('1746000600')).toBe(1746000600);
++      expect(rolloutTimestampSeconds(1746000600999)).toBe(1746000600);
++    });
++
++    test('leaves missing and invalid timestamps unset', () => {
++      expect(rolloutTimestampSeconds()).toBeUndefined();
++      expect(rolloutTimestampSeconds('')).toBeUndefined();
++      expect(rolloutTimestampSeconds('invalid')).toBeUndefined();
++      expect(rolloutTimestampSeconds(0)).toBeUndefined();
++    });
++  });
++
+   describe('getDateFromEpochSeconds', () => {
+     test('converts epoch seconds to Date object', () => {
+       // January 1, 2024, 00:00:00 UTC

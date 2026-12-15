@@ -442,7 +442,7 @@ def build(config, source, initial_values):
          '--metadata-file', metadata, '-t', image, '.'], cwd=source)
     digest = json.loads(metadata.read_text())['containerimage.digest']
     images['examples'] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest,
-                          'source_commit': UPSTREAM, 'python': '3.12', 'ray': '2.56.1', 'security_gate': 'requires-runtime-scan'}
+                          'source_commit': UPSTREAM, 'python': '3.12', 'ray': '2.57.0', 'security_gate': 'requires-runtime-scan'}
     qualify_ray_runtime(images['examples']['pinned'])
     image = config['registry'] + ':identity-' + tag
     metadata = source / 'release-build/identity-image.json'

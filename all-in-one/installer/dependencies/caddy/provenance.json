@@ -2,5 +2,8 @@
   "repository": "https://github.com/caddyserver/caddy.git",
   "tag": "v2.11.9",
   "commit": "0d98caea58f794f88e709b1bef2880996a471bca",
-  "purpose": "Update networking dependency without changing the local certificate-authority API. Remaining legacy JOSE finding requires scoped reachability review."
+  "purpose": "Remove legacy JOSE from the compiled binary and update the compression library while retaining Caddy 2.11.9.",
+  "github.com/klauspost/compress": "v1.20.4",
+  "github.com/go-jose/go-jose/v4": "v4.1.9",
+  "github.com/smallstep/certificates": "v0.30.3-0.20261105213751-6d5a251fbe01"
 }

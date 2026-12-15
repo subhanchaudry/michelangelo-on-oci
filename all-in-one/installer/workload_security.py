@@ -329,7 +329,7 @@ def verify_manager_identity(core, server, ca, token, image):
                         'envFrom':[{'configMapRef':{'name':'ma-lifecycle-runtime-artifacts'}},{'secretRef':{'name':'ma-lifecycle-runtime-artifacts'}}]}],
          'imagePullSecrets':[{'name':'ma-lifecycle-runtime-registry'}],'volumes':[{'name':'ray','emptyDir':{}}]}
     cluster={'apiVersion':'ray.io/v1','kind':'RayCluster','metadata':{'name':'ma-runtime-identity-probe','namespace':'default'},
-             'spec':{'rayVersion':'2.56.1','headGroupSpec':{'rayStartParams':{},'template':{'spec':pod}},
+             'spec':{'rayVersion':'2.57.0','headGroupSpec':{'rayStartParams':{},'template':{'spec':pod}},
                      'workerGroupSpecs':[{'groupName':'worker','replicas':0,'minReplicas':0,'maxReplicas':1,'rayStartParams':{},'template':{'spec':copy.deepcopy(pod)}}]}}
     path='/apis/ray.io/v1/namespaces/default/rayclusters?dryRun=All'
     code,_=call(path,cluster)
