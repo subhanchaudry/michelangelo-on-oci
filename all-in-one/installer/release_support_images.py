@@ -37,6 +37,8 @@ def build(core, config, tag, manifest_sha256):
     images = json.loads((core.WORK / 'support-images.json').read_text())
     builds = [
         ('caddy', 'caddy-runtime.Dockerfile', None),
+        ('wait_tools', 'alpine-support.Dockerfile', 'wait-tools'),
+        ('session_store', 'alpine-support.Dockerfile', 'session-store'),
         ('mysql_client', 'mysql-client-runtime.Dockerfile', None),
         ('envoy', 'envoy-runtime.Dockerfile', None),
         ('temporal_admin', 'temporal-runtime.Dockerfile', 'admin'),

@@ -554,7 +554,8 @@ def prerequisites(config, images):
 
 
 def deploy(config, source, host, images):
-    if not all(config.get(name + '_image') for name in ('mysql_client', 'envoy', 'temporal_server', 'temporal_admin')):
+    if not all(config.get(name + '_image') for name in ('mysql_client', 'envoy', 'temporal_server', 'temporal_admin',
+                                                             'wait_tools', 'session_store')):
         raise RuntimeError('Reviewed support image builds are required before deployment')
     import yaml
     import runtime
@@ -564,6 +565,7 @@ def deploy(config, source, host, images):
     values_file = save(WORK / 'values.json', values(config, host, images))
     env = dict(os.environ, MYSQL_ROUTER_IMAGE=config['mysql_router_image'], MYSQL_ROUTER_HOST=host, MYSQL_ROUTER_PORT='3306',
                MYSQL_ROUTER_CA_SECRET='michelangelo-mysql-ca', MYSQL_ROUTER_CA_KEY='ca.pem', MYSQL_ROUTER_AUTH_SECRET='michelangelo-router-auth',
+               MA_WAIT_TOOLS_IMAGE=config['wait_tools_image'],
                MYSQL_ROUTER_IMAGE_RECORD=str(WORK/'support-images.json'), MYSQL_ROUTER_SOURCE_MANIFEST=str(ROOT.parent/'SOURCE-MANIFEST.json'))
     # Existing Secrets are external to Helm. Bind their actual contents to pod
     # templates so password/key rotation also replaces processes with old env.

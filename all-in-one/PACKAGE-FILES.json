@@ -7,6 +7,7 @@
   "automation_identity.tf",
   "bootstrap.tf",
   "data.tf",
+  "installer/alpine-support.Dockerfile",
   "installer/auth.py",
   "installer/bootstrap.sh",
   "installer/caddy-runtime.Dockerfile",

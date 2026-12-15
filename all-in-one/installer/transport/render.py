@@ -131,9 +131,14 @@ def render(text):
             elif '.' not in first and ':' not in first and first != 'localhost':
                 container['image'] = 'docker.io/' + image
             if container['image'] in ('docker.io/library/busybox', 'docker.io/library/busybox:latest'):
-                # Keep the namespace wait commands, using an immutable
-                # amd64 image with an auditable Alpine package inventory.
-                container['image'] = 'docker.io/library/alpine@sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b'
+                # Preserve the wait commands and use the installer-built Alpine image.
+                wait_image = os.environ['MA_WAIT_TOOLS_IMAGE']
+                if not re.fullmatch(r'[^@\s]+@sha256:[0-9a-f]{64}', wait_image):
+                    raise ValueError('Wait tools image requires an immutable digest')
+                container['image'] = wait_image
+                pull_secret = {'name': 'michelangelo-registry'}
+                if pull_secret not in pod.setdefault('imagePullSecrets', []):
+                    pod['imagePullSecrets'].append(pull_secret)
             if container['image'] == 'docker.io/library/busybox:1.36':
                 container['image'] += '@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662'
         bind_secret_revisions(document, revisions)
