@@ -109,7 +109,7 @@ resource "null_resource" "install" {
     bootstrap_host_key_sha256 = sha256(local.bootstrap_host_key)
 
   }
-  depends_on = [oci_containerengine_node_pool.platform, oci_mysql_mysql_db_system.platform, oci_identity_policy.bootstrap, oci_identity_policy.automation, oci_identity_policy.cluster_load_balancer, oci_identity_policy.runtime_reader, terraform_data.public_signing_certificates]
+  depends_on = [oci_containerengine_node_pool.platform, oci_mysql_mysql_db_system.platform, oci_identity_policy.bootstrap, oci_identity_policy.automation, oci_identity_policy.runtime_reader, terraform_data.public_signing_certificates]
   connection {
     type        = "ssh"
     host        = var.use_resource_manager_private_endpoint ? data.oci_resourcemanager_private_endpoint_reachable_ip.bootstrap[0].ip_address : oci_core_instance.bootstrap.public_ip
