@@ -32,10 +32,37 @@ def prepare_collector(original, destination, commit):
     return destination
 
 
+def patch_json_fallback(source):
+    """Resolve the Go runtime name of json.RawMessage in generated K8s decoders."""
+    root = Path(source) / 'proto-go/api/v2'
+    changes = {}
+    for path in root.glob('*.pb.go'):
+        text = path.read_text()
+        # jsonv2 aliases json.RawMessage to jsontext.Value. Match only the two
+        # existing scalar errors and preserve all other decoder failures.
+        counts = []
+        for kind in ('number', 'string'):
+            prefix = f'cannot unmarshal {kind} into Go value of type '
+            old = prefix + 'map[string]json.RawMessage"'
+            new = prefix + '"+reflect.TypeOf(map[string]json.RawMessage{}).String()'
+            text = text.replace(old, new)
+            counts.append(text.count(new))
+        if any(counts):
+            if counts != [2, 2]:
+                raise RuntimeError('Unexpected generated decoder in ' + path.name)
+            changes[path] = text
+    if len(changes) != 15 or root / 'ray_cluster.pb.go' not in changes:
+        raise RuntimeError('Generated API decoder set has changed')
+    for path, text in changes.items():
+        if path.read_text() != text:
+            path.write_text(text)
+
+
 def prepare_source(source):
     source = Path(source)
     module = source/'go/go.mod'
     if module.exists():
+        patch_json_fallback(source)
         reviewed = ROOT/'dependencies/platform'
         provenance = json.loads((reviewed/'provenance.json').read_text())
         expected = (reviewed/'go.mod').read_bytes()
