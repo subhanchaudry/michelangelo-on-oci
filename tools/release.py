@@ -36,6 +36,10 @@ def select(paths):
             continue
         if path.startswith('all-in-one/installer/'):
             rel = path[len('all-in-one/installer/'):]
+            if rel in ('dependencies/cpu.in', 'dependencies/cpu-requirements.lock'):
+                builds.add('examples')
+                checks.update({'scan', 'health', 'training', 'prediction'})
+                continue
             if rel in ('python-hardening.Dockerfile', 'sqlite_security.py', 'sqlite-security-stage.Dockerfile'):
                 builds.update({'delivery', 'examples', 'identity'})
                 checks.update({'scan', 'health', 'iam', 'access', 'training', 'prediction', 'serving', 'workflow'})

@@ -9,6 +9,17 @@ import sqlite_security
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_cpu_only_xgboost(self):
+        path = 'all-in-one/installer/dependencies/cpu-requirements.lock'
+        entries = (release.ROOT / path).read_text().splitlines()
+        packages = [line.split()[0].lower().replace('_', '-') for line in entries if line.strip()]
+        self.assertEqual(packages.count('xgboost-cpu'), 1)
+        self.assertNotIn('xgboost', packages)
+        self.assertFalse(any(name.startswith('nvidia-nccl') for name in packages))
+        plan = release.select([path, 'all-in-one/installer/cpu-runtime.Dockerfile'])
+        self.assertEqual(plan['build'], ['examples'])
+        self.assertTrue({'training', 'prediction', 'scan'} <= set(plan['checks']))
+
     def test_scope(self):
         for file in ('python-hardening.Dockerfile', 'sqlite_security.py', 'sqlite-security-stage.Dockerfile'):
             plan = release.select(['all-in-one/installer/' + file])

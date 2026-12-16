@@ -17,6 +17,7 @@ RUN python3 /opt/runtime-patches/patch-ray-vendor.py /usr/local/lib/python3.12/s
 COPY --from=sdk-build /wheels /wheels
 RUN python3 -m pip install --no-cache-dir --no-deps '/wheels/'*.whl && \
     python3 -m pip check && \
+    python3 -c 'import importlib.metadata as m, xgboost as x; names = {p.name.lower().replace("_", "-") for p in m.distributions()}; assert x.__version__ == m.version("xgboost-cpu") and not x.build_info()["USE_CUDA"] and "xgboost" not in names and not any(n.startswith("nvidia-nccl") for n in names)' && \
     python3 -c 'import importlib.util; assert importlib.util.find_spec("pyspark") is None' && \
     python3 -m pip freeze > /opt/michelangelo-runtime.lock && \
     rm -rf /wheels

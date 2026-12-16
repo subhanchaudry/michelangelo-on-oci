@@ -4,6 +4,8 @@
 
 ## Distribution changes
 
+The CPU examples image uses only the CPU build of XGBoost 2.1.4. Removing the duplicate GPU-capable package also removes its NCCL dependency. This change does not alter the private Triton build.
+
 The complete installer verifies the image inventory against a pinned public key before application maintenance. It imports 24 GHCR images, builds and scans Router and Triton locally and validates private registry access. See the [distribution architecture](architecture.md#image-distribution-and-trust-boundaries) and [installation requirements](installation.md).
 
 Michelangelo on OCI 0.13.0-oci.1 integrates Michelangelo AI v0.13.0 with OCI infrastructure, identity, storage, and private model serving. Deploy the platform in your own tenancy through Terraform or OCI Resource Manager.
