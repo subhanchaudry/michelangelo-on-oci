@@ -151,6 +151,7 @@
   "installer/sdk_rpc_wait.py",
   "installer/seed.py",
   "installer/service_auth.py",
+  "installer/site_images.py",
   "installer/source_release.py",
   "installer/sources/v0.13.0/compatibility.patch",
   "installer/sources/v0.13.0/manifest.json",

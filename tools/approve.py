@@ -21,6 +21,7 @@ def read(path):
 def review(candidate, decision, now):
     lock = candidate/'images.lock.json'
     doc = release.images.validate(read(lock),release.VERSION)
+    require(doc['recipe_sha256']==release.images.recipe_hash(release.STACK/'installer'),'Recipe mismatch')
     require(decision['manifest_sha256'] == release.sha(lock.read_bytes()),'Stale decision')
     require(decision['reviewer'].strip() and decision['distribution_approved'] is True,
             'Distribution approval missing')
@@ -58,6 +59,7 @@ def qualify(bundle, assets, approval):
             'Incomplete infrastructure review')
     if infra['status']!='cleared':
         require(infra['status']=='accepted' and infra['authorized'] is True and
+                infra.get('scope')=='public-release' and infra.get('public_release') is True and
                 infra['authority'].strip() and infra['owner'].strip() and
                 dt.date.fromisoformat(infra['review_by']) >= dt.date.today(),'OKE risk decision required')
 

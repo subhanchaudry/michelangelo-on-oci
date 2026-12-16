@@ -22,7 +22,7 @@ retry() {
 # Error-Mode=any prevents apt update returning success with every repository unreachable.
 retry apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 -o APT::Update::Error-Mode=any update
 retry apt-get -o Acquire::Retries=3 -o DPkg::Lock::Timeout=300 install --yes --no-install-recommends \
-  docker.io skopeo git curl unzip openssl python3-pip python3-venv
+  docker.io docker-buildx skopeo git curl unzip openssl python3-pip python3-venv
 systemctl enable --now docker
 usermod -aG docker ubuntu
 for command in docker git curl unzip openssl python3; do
@@ -31,5 +31,6 @@ done
 python3 -m pip --version >/dev/null
 python3 -c 'import venv, ssl, urllib.request'
 docker info >/dev/null
+docker buildx version >/dev/null
 skopeo --version >/dev/null
 echo "Bootstrap package dependencies and Skopeo verified"

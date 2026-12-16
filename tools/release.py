@@ -126,6 +126,8 @@ def package(bundle, out):
     if git('status', '--porcelain', '--untracked-files=normal').strip():
         raise ValueError('Package from a clean revision')
     doc = images.verify(bundle, VERSION)
+    if doc['recipe_sha256'] != images.recipe_hash(STACK/'installer'):
+        raise ValueError('Installer inputs differ from signed recipe')
     if doc['revision'] != git('rev-parse', 'HEAD').decode().strip():
         raise ValueError('Image manifest was built for a different revision')
     if sha((bundle/'release.pub').read_bytes()) != (ROOT/'tools/release-key.sha256').read_text().strip():

@@ -377,7 +377,7 @@ def values(config, host, images=None):
         'monitoring': {'enabled': False}}
 
 
-def build(config, source, initial_values, selected=None):
+def build(config, source, initial_values, selected=None, *, site_suffix=""):
     import image_permissions
     image_permissions.prepare(source)
     tag = json.loads((ROOT/'distribution.json').read_text())['release']
@@ -426,7 +426,7 @@ def build(config, source, initial_values, selected=None):
         for target in ('delivery', 'triton'):
             if selected is not None and target not in selected:
                 continue
-            image = config['registry'] + ':' + target + '-' + tag
+            image = config['registry'] + ':' + target + '-' + tag + site_suffix
             metadata = source / ('release-build/' + target + '-image.json')
             run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--target', target, '--no-cache-filter', target,
                  '-f', 'docker/support-runtime.Dockerfile', '--metadata-file', metadata, '-t', image, '.'], cwd=source)
@@ -696,7 +696,10 @@ def main():
                           ('temporal', 'https://go.temporal.io/helm-charts')]:
             run(['helm', 'repo', 'add', repo, url])
         run(['helm', 'dependency', 'build', source / 'helm/michelangelo'])
-        records = release_images.mirror(sys.modules[__name__], config, manifest)
+        import site_images
+        site = site_images.prepare(sys.modules[__name__], config, manifest, source)
+        completed(report, 'private_vendor_builds_scanned')
+        records = release_images.mirror(sys.modules[__name__], config, manifest, site)
         images = {k:records[k] for k in release_images.APP}
         completed(report, 'verified_private_images')
         upgrade_checkpoint = upgrade_control.begin(sys.modules[__name__])

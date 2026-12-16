@@ -13,9 +13,16 @@ from release import images
 
 
 def fixture():
-    return dict(schema=1, revision='a'*40, release=release.VERSION,
-        images={n:dict(platform='linux/amd64',repository=images.PREFIX+n.replace('_','-'),
-                       digest='sha256:'+hashlib.sha256(n.encode()).hexdigest()) for n in release.ALL})
+    return dict(schema=2, revision='a'*40, release=release.VERSION,
+                recipe_sha256=images.recipe_hash(release.STACK/'installer'),
+                images={n:images.record(n, 'sha256:'+hashlib.sha256(n.encode()).hexdigest())
+                        for n in release.ALL})
+
+
+def site(config):
+    return {n:dict(pinned=config['registry']+'@'+item['digest'], digest=item['digest'],
+                   scan_digest=item['digest']) for n,item in fixture()['images'].items()
+            if n in images.PRIVATE_BUILD}
 
 
 class Checks(unittest.TestCase):
@@ -66,7 +73,7 @@ class Checks(unittest.TestCase):
             (Path(d)/'SOURCE-MANIFEST.json').write_text('{}')
             config = dict(registry='ord.ocir.io/example/test', registry_username='writer',
                 runtime_registry_username='reader', registry_password='a',runtime_registry_password='b')
-            records = images.mirror(core, config, fixture())
+            records = images.mirror(core, config, fixture(), site(config))
             self.assertEqual(set(records),release.ALL)
             self.assertEqual(inspect.call_count,2*len(records))
             self.assertIn(':temporal-admin-',config['temporal_admin_image'])
@@ -116,6 +123,10 @@ class Gate(unittest.TestCase):
             record=dict(assets=assets,checks=checks,infrastructure=infra,manifest_sha256=release.sha(b'{}'))
             with self.assertRaisesRegex(ValueError,'OKE risk'):
                 approve.qualify(p,p,record)
+            infra.update(authorized=True,scope='isolated-qualification-only',public_release=False,
+                         authority='owner',owner='owner',review_by='2099-12-23')
+            with self.assertRaisesRegex(ValueError,'OKE risk'):
+                approve.qualify(p,p,record)
             infra['status']='cleared'
             approve.qualify(p,p,record)
             checks['iam_callback']['passed']=False
@@ -131,7 +142,7 @@ class ImportFailure(unittest.TestCase):
                 runtime_registry_username='reader',registry_password='a',runtime_registry_password='b')
             inspect.side_effect = [subprocess.CalledProcessError(1,'skopeo'),None]+[None]*(len(release.ALL)-1)+[ValueError('mismatch')]
             with self.assertRaisesRegex(ValueError,'mismatch'):
-                images.mirror(core,config,fixture())
+                images.mirror(core,config,fixture(),site(config))
             self.assertTrue(any('--preserve-digests' in c.args[0] for c in core.run.call_args_list))
             core.save.assert_not_called()
             self.assertNotIn('identity_image',config)

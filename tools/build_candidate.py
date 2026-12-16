@@ -91,8 +91,8 @@ def main():
         version = json.loads((args.baseline/'images.lock.json').read_text())['release']
         old = release.images.verify(args.baseline, version)
         subprocess.run(['git','merge-base','--is-ancestor',old['revision'],revision],check=True)
-        names = set(release.changed_since(old['revision'])['build'])
-        if names & ((release.images.APP - {'examples','collector','identity','delivery'}) | {'mysql_router'}):
+        names = set(release.changed_since(old['revision'])['build']) | release.images.PRIVATE_BUILD
+        if names & (release.images.APP - {'examples','collector','identity','delivery','triton'}):
             names = release.ALL
         records = old['images'].copy()
     args.out.mkdir(parents=True,exist_ok=False)
@@ -104,10 +104,9 @@ def main():
             raise ValueError('Build inventory mismatch')
         sources = {}
         for name, item in fresh.items():
-            records[name] = dict(platform='linux/amd64',digest=item['runtime_digest'],
-                                 repository=release.images.PREFIX+name.replace('_','-'))
+            records[name] = release.images.record(name,item['runtime_digest'])
             sources[name] = item['pinned']
-        doc = dict(schema=1, revision=revision, release=release.VERSION, images=records)
+        doc = dict(schema=2, recipe_sha256=release.images.recipe_hash(install.ROOT), revision=revision, release=release.VERSION, images=records)
         for missing in failed:
             records.pop(missing,None)
         if not (args.trial_caddy or args.trial_python or failed):
@@ -117,7 +116,7 @@ def main():
         for name, item in sorted(records.items()):
             try:
                 digest = item['digest']
-                ref = sources.get(name,item['repository']+'@'+digest)
+                ref = sources.get(name) or item['repository']+'@'+digest
                 if name == 'caddy':
                     subprocess.run(['docker','run','--rm','--network=none',ref,'caddy','version'],check=True)
                 for fmt in ('cyclonedx','json'):

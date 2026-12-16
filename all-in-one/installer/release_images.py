@@ -11,16 +11,41 @@ KEY_SHA256 = '2b89870b70f7691a05907a01ee914c328b68b395bcc0d93cce20829c8dcba0fb'
 PREFIX = 'ghcr.io/subhanchaudry/michelangelo-on-oci/'
 APP = frozenset('apiserver controllermgr worker ui delivery triton collector examples identity'.split())
 SUPPORT = frozenset('mysql_router caddy wait_tools session_store mysql_client envoy temporal_admin temporal_server gateway kuberay kyverno_kyverno kyverno_kyverno_init kyverno_kubectl_kyverno kyverno_background_controller kyverno_cleanup_controller kyverno_reports_controller kyverno_readiness_checker'.split())
+PRIVATE_BUILD = frozenset({'triton', 'mysql_router'})
 DIGEST = re.compile(r'sha256:[a-f0-9]{64}')
 
 
+def recipe_hash(root):
+    # Hash the reviewed installer inputs only, independent of the output lock.
+    root = Path(root)
+    paths = json.loads((root.parent / 'PACKAGE-FILES.json').read_text())
+    h = hashlib.sha256()
+    for name in sorted(paths):
+        if not name.startswith('installer/'):
+            continue
+        path = root.parent / name
+        if path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+            raise ValueError('Invalid recipe input')
+        h.update(name.encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def record(name, digest):
+    item = dict(platform='linux/amd64', digest=digest)
+    if name in PRIVATE_BUILD:
+        item['delivery'] = 'site-build'
+    else:
+        item['repository'] = PREFIX + name.replace('_', '-')
+    return item
+
+
 def validate(data, version):
-    if data['schema'] != 1 or data['release'] != version or not re.fullmatch('[a-f0-9]{40}', data['revision']):
+    if data['schema'] != 2 or not re.fullmatch('[a-f0-9]{64}',data.get('recipe_sha256','')) or data['release'] != version or not re.fullmatch('[a-f0-9]{40}', data['revision']):
         raise ValueError('Unexpected image manifest version or revision')
     if set(data['images']) != APP | SUPPORT:
         raise ValueError('Incomplete or unexpected release inventory')
     for name, item in data['images'].items():
-        if item['repository'] != PREFIX + name.replace('_', '-'):
+        if item != record(name, item['digest']):
             raise ValueError('Unexpected image source for ' + name)
         if item['platform'] != 'linux/amd64' or not DIGEST.fullmatch(item['digest']):
             raise ValueError('Invalid image platform or digest for ' + name)
@@ -46,7 +71,10 @@ def inspect_image(ref, digest, auth=None):
         raise ValueError('Expected a Linux AMD64 image')
 
 
-def mirror(core, config, manifest):
+def mirror(core, config, manifest, site=None):
+    site = site or {}
+    if set(site) != PRIVATE_BUILD:
+        raise ValueError('Both privately built and scanned images are required')
     registry = config['registry']
     if not re.fullmatch(r'[a-z0-9.-]+\.ocir\.io/[a-z0-9_-]+/[a-z0-9._/-]+', registry):
         raise ValueError('Invalid OCIR repository')
@@ -60,6 +88,14 @@ def mirror(core, config, manifest):
                       config[role+'registry_username'], '--password-stdin'],
                      env=env, stdin=config[role+'registry_password']+'\n', sensitive=True)
             for name, item in sorted(manifest['images'].items()):
+                if name in PRIVATE_BUILD:
+                    rec = site[name]
+                    digest = rec['digest']
+                    if not DIGEST.fullmatch(digest) or rec['pinned'] != registry+'@'+digest or rec.get('scan_digest') != digest:
+                        raise ValueError('Site build scan or target mismatch')
+                    inspect_image('docker://' + rec['pinned'], digest, auth)
+                    records[name] = rec
+                    continue
                 digest = item['digest']
                 pinned = registry + '@' + digest
                 tag = registry + ':' + name.replace('_', '-') + '-' + digest[7:31]

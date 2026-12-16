@@ -20,6 +20,8 @@ def prepare(candidate, bundle, receipt):
     sources = read(candidate/'private-sources.json')
     copies = []
     for name, item in manifest['images'].items():
+        if name in release.images.PRIVATE_BUILD:
+            continue
         ref = item['repository']+'@'+item['digest']
         src = sources.get(name,ref)
         require(src.endswith('@'+item['digest']),'Source digest drift')
