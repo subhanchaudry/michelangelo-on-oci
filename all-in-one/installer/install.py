@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the reviewed Michelangelo release and accept a fresh OCI installation.
+"""Verify the prebuilt Michelangelo release and accept a fresh OCI installation.
 
 Run as root on the stack's Ubuntu bootstrap instance, using --config with a
 0600 JSON file. Secrets travel through stdin or protected files, never argv.
@@ -133,25 +133,32 @@ def python_environment():
     os.environ['PATH'] = str(venv / 'bin') + ':' + os.environ['PATH']
 
 
-def toolchains(kubernetes_version):
+def toolchains(kubernetes_version, *, builder=False):
     if not re.fullmatch(r'v\d+\.\d+\.\d+', kubernetes_version):
         raise RuntimeError('An exact Kubernetes version is required for kubectl')
     tools = WORK / 'tools'
     tools.mkdir(exist_ok=True)
     binpath = tools / 'bin'
     binpath.mkdir(exist_ok=True)
-    os.environ['PATH'] = str(binpath) + ':' + str(tools / 'go/bin') + ':' + str(tools / 'node-v24.18.0-linux-x64/bin') + ':' + os.environ['PATH']
-    if not (tools / 'go/bin/go').exists():
-        releases = json.loads(get('https://go.dev/dl/?mode=json&include=all'))
-        archive = next(f for r in releases if r['version'] == 'go1.26.8' for f in r['files']
-                       if f['filename'] == 'go1.26.8.linux-amd64.tar.gz')
-        extract(download('https://go.dev/dl/' + archive['filename'], tools / archive['filename'], archive['sha256']), tools)
-    if not (tools / 'node-v24.18.0-linux-x64/bin/node').exists():
-        name = 'node-v24.18.0-linux-x64.tar.xz'
-        hashes = get('https://nodejs.org/dist/v24.18.0/SHASUMS256.txt').decode()
-        checksum = next(line.split()[0] for line in hashes.splitlines() if line.split()[-1] == name)
-        extract(download('https://nodejs.org/dist/v24.18.0/' + name, tools / name, checksum), tools)
-        run(['npm', 'install', '--global', '--prefix', str(tools / 'node-v24.18.0-linux-x64'), 'yarn@1.22.22'])
+    os.environ['PATH'] = str(binpath) + ':' + os.environ['PATH']
+    if builder:
+        go_version = 'go1.27.5'
+        go_installation = tools / go_version
+        go_binary = go_installation / 'go/bin/go'
+        if not go_binary.is_file():
+            releases = json.loads(get('https://go.dev/dl/?mode=json&include=all'))
+            archive = next(f for r in releases if r['version'] == go_version for f in r['files']
+                           if f['filename'] == go_version + '.linux-amd64.tar.gz')
+            extract(download('https://go.dev/dl/' + archive['filename'], tools / archive['filename'], archive['sha256']), go_installation)
+        if run([str(go_binary), 'version'], capture=True).split()[2] != go_version:
+            raise RuntimeError('Installed Go toolchain differs from the release pin')
+        os.environ['PATH'] = str(binpath) + ':' + str(go_binary.parent) + ':' + str(tools / 'node-v24.18.0-linux-x64/bin') + ':' + os.environ['PATH']
+        if not (tools / 'node-v24.18.0-linux-x64/bin/node').exists():
+            name = 'node-v24.18.0-linux-x64.tar.xz'
+            hashes = get('https://nodejs.org/dist/v24.18.0/SHASUMS256.txt').decode()
+            checksum = next(line.split()[0] for line in hashes.splitlines() if line.split()[-1] == name)
+            extract(download('https://nodejs.org/dist/v24.18.0/' + name, tools / name, checksum), tools)
+            run(['npm', 'install', '--global', '--prefix', str(tools / 'node-v24.18.0-linux-x64'), 'yarn@1.22.22'])
     if not (binpath / 'helm').exists():
         url = 'https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz'
         checksum = get(url + '.sha256sum').decode().split()[0]
@@ -170,6 +177,8 @@ def toolchains(kubernetes_version):
         download(url, staged, get(url + '.sha256').decode().strip())
         staged.chmod(0o755)
         staged.replace(kubectl)
+    if not builder:
+        return
     if not (binpath / 'buf').exists():
         env = dict(os.environ, GOBIN=str(binpath), GOMAXPROCS='4')
         run(['go', 'install', 'github.com/bufbuild/buf/cmd/buf@v1.57.2'], env=env)
@@ -368,7 +377,7 @@ def values(config, host, images=None):
         'monitoring': {'enabled': False}}
 
 
-def build(config, source, initial_values):
+def build(config, source, initial_values, selected=None, *, site_suffix=""):
     import image_permissions
     image_permissions.prepare(source)
     tag = json.loads((ROOT/'distribution.json').read_text())['release']
@@ -379,84 +388,95 @@ def build(config, source, initial_values):
     registry_host = config['registry'].split('/')[0]
     run(['docker', 'login', registry_host, '--username', config['registry_username'], '--password-stdin'],
         stdin=config['registry_password'] + '\n', sensitive=True)
-    run(['helm', 'repo', 'add', 'cadence', 'https://cadence-workflow.github.io/cadence-charts'])
-    run(['helm', 'repo', 'add', 'temporal', 'https://go.temporal.io/helm-charts'])
-    run(['helm', 'repo', 'update'])
-    path = save(WORK / 'build-values.json', initial_values)
-    env = dict(os.environ, GOMAXPROCS='4', NODE_OPTIONS='--max-old-space-size=12288')
-    run([sys.executable, RELEASE / 'scripts/build-upstream-release.py', '--source', source,
-         '--repository', config['registry'], '--tag', tag, '--shared-repository', '--values', path, '--push'], env=env)
-    images = json.loads((source / 'release-build/images.json').read_text())
-    for name, details in images.items():
-        if not details.get('digest'):
-            raise RuntimeError('Built image lacks immutable digest: ' + name)
-        details['pinned'] = details['image'].split(':')[0] + '@' + details['digest']
-    if not (source / 'demo-source').exists():
-        run([sys.executable, RELEASE / 'scripts/prepare-demo-image-context.py', '--source', source])
-    import service_auth
-    service_auth.prepare_demo(source)
-    import qualification_overlay
-    qualification_overlay.prepare_demo(source)
-    import dependency_overlay
-    dependency_overlay.prepare_demo(source)
-    # Archive mode 0600 is appropriate for private configuration, but public
-    # runtime source must remain readable by nonroot image users. Normalize
-    # only the assembled copy; preserve the checksum-verified review payload.
-    for asset in (source / 'demo-source').rglob('*'):
-        if asset.is_symlink():
-            raise RuntimeError('Assembled demo source contains a symlink')
-        asset.chmod(0o755 if asset.is_dir() else 0o644)
-    (source / 'demo-source').chmod(0o755)
-    # Package the portable model delivery and inference source, using the
-    # reviewed hash-locked dependencies. Models remain inactive until submitted.
-    for target in ('delivery', 'triton'):
-        image = config['registry'] + ':' + target + '-' + tag
-        metadata = source / ('release-build/' + target + '-image.json')
-        run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--target', target, '--no-cache-filter', target,
-             '-f', 'docker/support-runtime.Dockerfile', '--metadata-file', metadata, '-t', image, '.'], cwd=source)
-        digest = json.loads(metadata.read_text())['containerimage.digest']
-        images[target] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest}
-    # The collector source reference is the one selected by the tagged
-    # Michelangelo build helper, independently reconstructed and recorded.
-    collector_source = WORK / 'kuberay-source'
-    if not collector_source.exists():
-        run(['git', 'clone', '--branch', 'v1.6.1', '--single-branch', '--depth', '1',
-             'https://github.com/ray-project/kuberay.git', collector_source])
-    collector_commit = run(['git', 'rev-parse', 'HEAD'], cwd=collector_source, capture=True).strip()
-    run(['git', 'diff', '--exit-code', 'HEAD', '--', 'historyserver'], cwd=collector_source)
-    collector_build = dependency_overlay.prepare_collector(
-        collector_source, source/'collector-build', collector_commit)
-    image = config['registry'] + ':collector-' + tag
-    metadata = source / 'release-build/collector-image.json'
-    run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '-f', 'Dockerfile.collector',
-         '--metadata-file', metadata, '-t', image, '.'], cwd=collector_build)
-    digest = json.loads(metadata.read_text())['containerimage.digest']
-    images['collector'] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest,
-                           'source_repository': 'https://github.com/ray-project/kuberay.git', 'source_commit': collector_commit}
-    shutil.copy2(ROOT / 'cpu-runtime.Dockerfile', source / 'docker/oci-cpu-runtime.Dockerfile')
     import sqlite_security
-    sqlite_security.apply(source / 'docker/oci-cpu-runtime.Dockerfile', 'runtime-security')
-    image = config['registry'] + ':examples-cpu-' + tag
-    metadata = source / 'release-build/examples-image.json'
-    run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--no-cache-filter', 'runtime-security', '-f', 'docker/oci-cpu-runtime.Dockerfile',
-         '--metadata-file', metadata, '-t', image, '.'], cwd=source)
-    digest = json.loads(metadata.read_text())['containerimage.digest']
-    images['examples'] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest,
-                          'source_commit': UPSTREAM, 'python': '3.12', 'ray': '2.56.1', 'security_gate': 'requires-runtime-scan'}
-    qualify_ray_runtime(images['examples']['pinned'])
-    image = config['registry'] + ':identity-' + tag
-    metadata = source / 'release-build/identity-image.json'
-    identity_context = source / 'release-build/identity-context'
-    shutil.copytree(ROOT / 'identity-service', identity_context, dirs_exist_ok=True)
-    sqlite_security.apply(identity_context / 'Dockerfile', 'runtime-security')
-    run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--no-cache-filter', 'runtime-security',
-         '--metadata-file', metadata, '-t', image, str(identity_context)])
-    digest = json.loads(metadata.read_text())['containerimage.digest']
-    images['identity'] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest}
+    import dependency_overlay
+    images = {}
+    (source / 'release-build').mkdir(exist_ok=True)
+    if selected is None or 'apiserver' in selected:
+        run(['helm', 'repo', 'add', 'cadence', 'https://cadence-workflow.github.io/cadence-charts'])
+        run(['helm', 'repo', 'add', 'temporal', 'https://go.temporal.io/helm-charts'])
+        run(['helm', 'repo', 'update'])
+        path = save(WORK / 'build-values.json', initial_values)
+        env = dict(os.environ, GOMAXPROCS='4', NODE_OPTIONS='--max-old-space-size=12288')
+        run([sys.executable, RELEASE / 'scripts/build-upstream-release.py', '--source', source,
+             '--repository', config['registry'], '--tag', tag, '--shared-repository', '--values', path, '--push'], env=env)
+        images = json.loads((source / 'release-build/images.json').read_text())
+        for name, details in images.items():
+            if not details.get('digest'):
+                raise RuntimeError('Built image lacks immutable digest: ' + name)
+            details['pinned'] = details['image'].split(':')[0] + '@' + details['digest']
+    if selected is None or selected & {'examples','triton','delivery'}:
+        if not (source / 'demo-source').exists():
+            run([sys.executable, RELEASE / 'scripts/prepare-demo-image-context.py', '--source', source])
+        import service_auth
+        service_auth.prepare_demo(source)
+        import qualification_overlay
+        qualification_overlay.prepare_demo(source)
+        dependency_overlay.prepare_demo(source)
+        # Archive mode 0600 is appropriate for private configuration, but public
+        # runtime source must remain readable by nonroot image users. Normalize
+        # only the assembled copy; preserve the checksum-verified review payload.
+        for asset in (source / 'demo-source').rglob('*'):
+            if asset.is_symlink():
+                raise RuntimeError('Assembled demo source contains a symlink')
+            asset.chmod(0o755 if asset.is_dir() else 0o644)
+        (source / 'demo-source').chmod(0o755)
+        # Package the portable model delivery and inference source, using the
+        # reviewed hash-locked dependencies. Models remain inactive until submitted.
+        for target in ('delivery', 'triton'):
+            if selected is not None and target not in selected:
+                continue
+            image = config['registry'] + ':' + target + '-' + tag + site_suffix
+            metadata = source / ('release-build/' + target + '-image.json')
+            run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--target', target, '--no-cache-filter', target,
+                 '-f', 'docker/support-runtime.Dockerfile', '--metadata-file', metadata, '-t', image, '.'], cwd=source)
+            digest = json.loads(metadata.read_text())['containerimage.digest']
+            images[target] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest}
+    if selected is None or 'collector' in selected:
+        # The collector source reference is the one selected by the tagged
+        # Michelangelo build helper, independently reconstructed and recorded.
+        collector_source = WORK / 'kuberay-source'
+        if not collector_source.exists():
+            run(['git', 'clone', '--branch', 'v1.6.1', '--single-branch', '--depth', '1',
+                 'https://github.com/ray-project/kuberay.git', collector_source])
+        collector_commit = run(['git', 'rev-parse', 'HEAD'], cwd=collector_source, capture=True).strip()
+        run(['git', 'diff', '--exit-code', 'HEAD', '--', 'historyserver'], cwd=collector_source)
+        collector_build = dependency_overlay.prepare_collector(
+            collector_source, source/'collector-build', collector_commit)
+        image = config['registry'] + ':collector-' + tag
+        metadata = source / 'release-build/collector-image.json'
+        run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '-f', 'Dockerfile.collector',
+             '--metadata-file', metadata, '-t', image, '.'], cwd=collector_build)
+        digest = json.loads(metadata.read_text())['containerimage.digest']
+        images['collector'] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest,
+                               'source_repository': 'https://github.com/ray-project/kuberay.git', 'source_commit': collector_commit}
+    if selected is None or 'examples' in selected:
+        shutil.copy2(ROOT / 'cpu-runtime.Dockerfile', source / 'docker/oci-cpu-runtime.Dockerfile')
+        sqlite_security.apply(source / 'docker/oci-cpu-runtime.Dockerfile', 'runtime-security')
+        image = config['registry'] + ':examples-cpu-' + tag
+        metadata = source / 'release-build/examples-image.json'
+        run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--no-cache-filter', 'runtime-security', '-f', 'docker/oci-cpu-runtime.Dockerfile',
+             '--metadata-file', metadata, '-t', image, '.'], cwd=source)
+        digest = json.loads(metadata.read_text())['containerimage.digest']
+        images['examples'] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest,
+                              'source_commit': UPSTREAM, 'python': '3.12', 'ray': '2.57.0', 'security_gate': 'requires-runtime-scan'}
+        qualify_ray_runtime(images['examples']['pinned'])
+    if selected is None or 'identity' in selected:
+        image = config['registry'] + ':identity-' + tag
+        metadata = source / 'release-build/identity-image.json'
+        identity_context = source / 'release-build/identity-context'
+        shutil.copytree(ROOT / 'identity-service', identity_context, dirs_exist_ok=True)
+        sqlite_security.apply(identity_context / 'Dockerfile', 'runtime-security')
+        run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--no-cache-filter', 'runtime-security',
+             '--metadata-file', metadata, '-t', image, str(identity_context)])
+        digest = json.loads(metadata.read_text())['containerimage.digest']
+        images['identity'] = {'image': image, 'digest': digest, 'pinned': config['registry'] + '@' + digest}
     import image_provenance
     images = image_provenance.pin(images, run)
     for item in images.values():
         item.update(installer_source_manifest_sha256=manifest_sha256, release=tag, platform='linux/amd64')
+    if selected is not None:
+        return images
     config['identity_image'] = images['identity']['pinned']
     save(WORK / 'images.json', images)
     import support_images
@@ -517,6 +537,17 @@ def qualify_ray_runtime(image):
             raise RuntimeError('Ray qualification container cleanup failed')
 
 
+def gateway_deployment(image):
+    # The controller otherwise generates a workload using its own default image.
+    if not re.fullmatch(r'[^@\s]+@sha256:[0-9a-f]{64}', image):
+        raise ValueError('A pinned Envoy image is required')
+    return {'pod': {'imagePullSecrets': [{'name': 'michelangelo-registry'}]},
+            'container': {'image': image, 'securityContext': {
+                'runAsUser': 65532, 'runAsGroup': 65532, 'runAsNonRoot': True,
+                'allowPrivilegeEscalation': False, 'capabilities': {'drop': ['ALL']},
+                'seccompProfile': {'type': 'RuntimeDefault'}}}}
+
+
 def prerequisites(config, images):
     import operator_images
     operator_images.prepare(sys.modules[__name__], config)
@@ -526,7 +557,7 @@ def prerequisites(config, images):
     run(['helm', 'upgrade', '--install', 'kuberay', 'kuberay/kuberay-operator', '--version', '1.7.2', '-f', WORK / 'kuberay-values.json',
          '-n', 'kuberay-system', '--create-namespace', '--wait', '--timeout', '10m'])
     run(['helm', 'upgrade', '--install', 'envoy-gateway', 'oci://docker.io/envoyproxy/gateway-helm',
-         '--version', 'v1.9.2', '-f', WORK / 'gateway-values.json', '-n', 'envoy-gateway-system', '--create-namespace', '--wait', '--timeout', '10m'])
+         '--version', 'v1.10.1', '-f', WORK / 'gateway-values.json', '-n', 'envoy-gateway-system', '--create-namespace', '--wait', '--timeout', '10m'])
     run(['helm', 'upgrade', '--install', 'kyverno', 'kyverno/kyverno', '--version', '3.9.2', '-f', WORK / 'kyverno-values.json',
          '-n', 'kyverno', '--create-namespace', '--wait', '--timeout', '10m',
          '--set', 'admissionController.replicas=1', '--set', 'backgroundController.replicas=1',
@@ -547,14 +578,15 @@ def prerequisites(config, images):
            'spec': {'controllerName': 'gateway.envoyproxy.io/gatewayclass-controller'}})
     apply({'apiVersion': 'gateway.envoyproxy.io/v1alpha1', 'kind': 'EnvoyProxy', 'metadata': {'name': 'ma-private-proxy', 'namespace': 'ma-gateway'},
            'spec': {'provider': {'type': 'Kubernetes', 'kubernetes': {'envoyService': {'type': 'ClusterIP', 'name': 'ma-gateway'},
-                'envoyDeployment': {'pod': {'imagePullSecrets': [{'name': 'michelangelo-registry'}]}}}}}})
+                'envoyDeployment': gateway_deployment(config['envoy_image'])}}}})
     apply({'apiVersion': 'gateway.networking.k8s.io/v1', 'kind': 'Gateway', 'metadata': {'name': 'ma-gateway', 'namespace': 'ma-gateway'},
            'spec': {'gatewayClassName': 'ma-gateway', 'infrastructure': {'parametersRef': {'group': 'gateway.envoyproxy.io', 'kind': 'EnvoyProxy', 'name': 'ma-private-proxy'}},
                     'listeners': [{'name': 'http', 'protocol': 'HTTP', 'port': 8080, 'allowedRoutes': {'namespaces': {'from': 'All'}}}]}})
 
 
 def deploy(config, source, host, images):
-    if not all(config.get(name + '_image') for name in ('mysql_client', 'envoy', 'temporal_server', 'temporal_admin')):
+    if not all(config.get(name + '_image') for name in ('mysql_client', 'envoy', 'temporal_server', 'temporal_admin',
+                                                             'wait_tools', 'session_store')):
         raise RuntimeError('Reviewed support image builds are required before deployment')
     import yaml
     import runtime
@@ -564,6 +596,7 @@ def deploy(config, source, host, images):
     values_file = save(WORK / 'values.json', values(config, host, images))
     env = dict(os.environ, MYSQL_ROUTER_IMAGE=config['mysql_router_image'], MYSQL_ROUTER_HOST=host, MYSQL_ROUTER_PORT='3306',
                MYSQL_ROUTER_CA_SECRET='michelangelo-mysql-ca', MYSQL_ROUTER_CA_KEY='ca.pem', MYSQL_ROUTER_AUTH_SECRET='michelangelo-router-auth',
+               MA_WAIT_TOOLS_IMAGE=config['wait_tools_image'],
                MYSQL_ROUTER_IMAGE_RECORD=str(WORK/'support-images.json'), MYSQL_ROUTER_SOURCE_MANIFEST=str(ROOT.parent/'SOURCE-MANIFEST.json'))
     # Existing Secrets are external to Helm. Bind their actual contents to pod
     # templates so password/key rotation also replaces processes with old env.
@@ -667,12 +700,24 @@ def main():
             log('Starting ' + name)
             action()
             completed(report, name)
+        import release_images
+        manifest = release_images.verify(ROOT, distribution['release'])
         source = prepare_source()
+        for repo, url in [('cadence', 'https://cadence-workflow.github.io/cadence-charts'),
+                          ('temporal', 'https://go.temporal.io/helm-charts')]:
+            run(['helm', 'repo', 'add', repo, url])
+        run(['helm', 'dependency', 'build', source / 'helm/michelangelo'])
+        import site_images
+        site = site_images.prepare(sys.modules[__name__], config, manifest, source)
+        completed(report, 'private_vendor_builds_scanned')
+        records = release_images.mirror(sys.modules[__name__], config, manifest, site)
+        images = {k:records[k] for k in release_images.APP}
+        completed(report, 'verified_private_images')
         upgrade_checkpoint = upgrade_control.begin(sys.modules[__name__])
         completed(report, 'upgrade_checkpoint_and_drain')
         host = database(config)
         completed(report, 'verified_database_bootstrap')
-        images = build(config, source, values(config, host))
+        release_images.activate(sys.modules[__name__], records)
         completed(report, 'reviewed_source_images')
         prerequisites(config, images)
         completed(report, 'cluster_prerequisites')

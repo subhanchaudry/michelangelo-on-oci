@@ -1,0 +1,50 @@
+name: Release checks
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        description: Private candidate build
+        options: [caddy, full]
+        required: true
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 -B all-in-one/scripts/check-publication.py --staged
+      - run: python3 -B tools/release.py check
+      - run: python3 -B -m unittest discover -s tests
+      - if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 -B tools/release.py select "$BASE"
+  candidate:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, x64, michelangelo-ephemeral]
+    environment: private-candidate
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and scan in the private registry
+        env:
+          STAGE_USER: ${{ secrets.STAGE_USER }}
+          STAGE_PASSWORD: ${{ secrets.STAGE_PASSWORD }}
+          STAGE_REPOSITORY: ${{ secrets.STAGE_REPOSITORY }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          [[ -n "$STAGE_REPOSITORY" && -n "$STAGE_USER" && -n "$STAGE_PASSWORD" ]]
+          args=()
+          if [[ "$MODE" == caddy ]]; then args+=(--trial-caddy); fi
+          umask 077
+          python3 -B tools/build_candidate.py "$STAGE_REPOSITORY" "/var/lib/ma-evidence/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "${args[@]}"

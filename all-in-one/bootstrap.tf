@@ -109,7 +109,7 @@ resource "null_resource" "install" {
     bootstrap_host_key_sha256 = sha256(local.bootstrap_host_key)
 
   }
-  depends_on = [oci_containerengine_node_pool.platform, oci_mysql_mysql_db_system.platform, oci_identity_policy.bootstrap, oci_identity_policy.automation, oci_identity_policy.cluster_load_balancer, oci_identity_policy.runtime_reader, terraform_data.public_signing_certificates]
+  depends_on = [oci_containerengine_node_pool.platform, oci_mysql_mysql_db_system.platform, oci_identity_policy.bootstrap, oci_identity_policy.automation, oci_identity_policy.runtime_reader, terraform_data.public_signing_certificates]
   connection {
     type        = "ssh"
     host        = var.use_resource_manager_private_endpoint ? data.oci_resourcemanager_private_endpoint_reachable_ip.bootstrap[0].ip_address : oci_core_instance.bootstrap.public_ip
@@ -121,7 +121,7 @@ resource "null_resource" "install" {
 
   }
   provisioner "remote-exec" {
-    inline = ["sudo cloud-init status --wait > /dev/null || { test -f /var/lib/cloud/instance/boot-finished && echo 'Cloud-init recorded errors; repairing and verifying package dependencies'; }", "mkdir -p /home/ubuntu/installer", "touch /home/ubuntu/config.json && chmod 600 /home/ubuntu/config.json"]
+    inline = ["sudo cloud-init status --wait > /dev/null || { test -f /var/lib/cloud/instance/boot-finished && echo 'Cloud-init recorded errors; repairing and verifying package dependencies'; }", "if test -d /home/ubuntu/installer; then mv /home/ubuntu/installer /home/ubuntu/installer.previous-$(date +%s%N); fi", "mkdir -m 700 /home/ubuntu/installer", "touch /home/ubuntu/config.json && chmod 600 /home/ubuntu/config.json"]
   }
   provisioner "file" {
     source      = "${path.module}/installer/"
@@ -139,6 +139,7 @@ resource "null_resource" "install" {
     inline = [
       "chmod 600 /home/ubuntu/config.json",
       "sudo install -d -m 700 /opt/michelangelo",
+      "if sudo test -d /opt/michelangelo/installer; then sudo mv /opt/michelangelo/installer /opt/michelangelo/installer.previous-$(date +%s%N); fi",
       "sudo cp -a /home/ubuntu/installer /opt/michelangelo/",
       "sudo install -m 644 /home/ubuntu/SOURCE-MANIFEST.json /opt/michelangelo/SOURCE-MANIFEST.json",
       "sudo install -m 600 /home/ubuntu/config.json /opt/michelangelo/config.json",

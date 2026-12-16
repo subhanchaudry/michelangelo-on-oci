@@ -64,8 +64,8 @@
     "dependency_updates": "installer/dependencies/kyverno"
   },
   "envoy_gateway": {
-    "version": "1.9.2",
-    "commit": "f9f92a112a4033abed5c8d43a5f7e37da257403c",
+    "version": "1.10.1",
+    "commit": "e2c83b25ec870dfaec99f116ef971ddc08c8b075",
     "dependency_updates": "installer/dependencies/gateway"
   },
   "namespace_wait_helper": {

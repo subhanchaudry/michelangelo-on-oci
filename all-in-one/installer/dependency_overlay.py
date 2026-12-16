@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent
 PYTHON = 'python@sha256:2b4f19dae3a777dfc3b76730bda1e82e1f66ab2a2686fa93ca78edbfb4f04ffe'
 STATIC = 'gcr.io/distroless/static-debian13@sha256:a8a6666cb7b13df7d18fd65b4264c2edafbce92acc0f32c423b5470d7d717665'
 TRITON = 'nvcr.io/nvidia/tritonserver@sha256:1f08352ff9318894ca24bb36a532ad450b1289f7a6aeb163ae752a446c400fe6'
-GO = 'golang@sha256:672c944cfd07599b5f1bb179869270cdc94c6254e41db4d431259693cb286b82'
+GO = 'golang@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb'
 COLLECTOR_COMMIT = 'c9ddfc2459dabc4149b8f383df2f6f6325e9b56c'
 
 
@@ -49,7 +49,7 @@ def prepare_source(source):
         'FROM '+STATIC)
     replace(source/'docker/ui-prebuilt.Dockerfile',
         'RUN apk add --no-cache --upgrade libexpat',
-        'RUN apk add --no-cache --upgrade libexpat=2.10.0-r0 pcre2=10.49-r0 libx11=1.8.14-r0 tiff=4.7.2-r0 brotli-libs=1.2.1-r0 curl=8.23.0-r0 libcurl=8.23.0-r0 libxslt=1.1.43-r4 musl-utils=1.2.6-r3')
+        'RUN apk add --no-cache --upgrade "libexpat>=2.11.0-r0" "busybox>=1.37.0-r32" "busybox-binsh>=1.37.0-r32" "ssl_client>=1.37.0-r32" "libpng>=1.6.59-r0" "libxpm>=3.5.20-r0" "pcre2>=10.49-r0" "libx11>=1.8.14-r0" "tiff>=4.7.2-r0" "brotli-libs>=1.2.1-r0" "curl>=8.23.0-r0" "libcurl>=8.23.0-r0" "libxslt>=1.1.43-r4" "musl-utils>=1.2.6-r3"')
 
 
 def prepare_demo(source):
@@ -81,9 +81,17 @@ def prepare_demo(source):
         'COPY docker/certifi-requirements.lock /opt/runtime-patches/certifi-requirements.lock\n'
         'COPY docker/virtualenv-requirements.lock /opt/runtime-patches/virtualenv-requirements.lock\n'
         'RUN python3 -m pip install --no-cache-dir --no-deps --require-hashes --upgrade -r /opt/runtime-patches/certifi-requirements.lock -r /opt/runtime-patches/virtualenv-requirements.lock\n'
-        'RUN apt-get update && apt-get purge -y linux-libc-dev libssl-dev nsight-systems-cli-2026.5.1 && '
-        'apt-get install -y --no-install-recommends libssl3t64=3.0.13-0ubuntu3.16 openssl=3.0.13-0ubuntu3.16 libbrotli1=1.1.0-2ubuntu0.1 '
-        'apt=2.8.4ubuntu0.1 apt-utils=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1 && rm -rf /usr/local/cuda-13.4/NsightSystems-cli-2026.5.1 /var/lib/apt/lists/*\n'
+        'RUN for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.sources /etc/apt/sources.list.d/*.list; do '
+        'if test -f "$f"; then sed -i -e "s|http://archive.ubuntu.com/|https://archive.ubuntu.com/|g" '
+        '-e "s|http://security.ubuntu.com/|https://security.ubuntu.com/|g" "$f" || exit 1; fi; done && '
+        'rm -rf /var/lib/apt/lists/* && apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update && '
+        'apt-get purge -y linux-libc-dev libssl-dev nsight-systems-cli-2026.5.1 && '
+        'apt-get -o Acquire::Retries=3 install -y --no-install-recommends '
+        'libssl3t64 openssl libbrotli1 libdbus-1-3 apt apt-utils libapt-pkg6.0t64 && '
+        'for pair in libssl3t64=3.0.13-0ubuntu3.18 openssl=3.0.13-0ubuntu3.18 libbrotli1=1.1.0-2ubuntu0.1 '
+        'libdbus-1-3=1.14.10-4ubuntu4.2 apt=2.8.4ubuntu0.1 apt-utils=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1; do '
+        "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' \"${pair%%=*}\")\" ge \"${pair#*=}\" || exit 1; done && "
+        'rm -rf /usr/local/cuda-13.4/NsightSystems-cli-2026.5.1 /var/lib/apt/lists/*\n'
         'COPY --from=serving-dependencies')
 
     import sqlite_security
@@ -91,4 +99,6 @@ def prepare_demo(source):
 
     replace(dockerfile, 'FROM ${PYTHON_BASE} AS delivery\n',
         'FROM ${PYTHON_BASE} AS delivery\n'
-        'RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*\n')
+        'RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*\n'
+        '# Remove the unused tool affected by CVE-2025-69720.\n'
+        'RUN rm -f /usr/bin/infocmp && ! command -v infocmp\n')

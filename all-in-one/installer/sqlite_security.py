@@ -1,4 +1,4 @@
-"""Add the reviewed SQLite shared-library build to Python runtime images."""
+"""Apply SQLite and shared runtime hardening to Python runtime images."""
 from pathlib import Path
 import re
 
@@ -10,8 +10,9 @@ def apply(dockerfile, target):
     path = Path(dockerfile)
     original = path.read_text()
     stage = (ROOT / 'sqlite-security-stage.Dockerfile').read_text()
+    hardening = (ROOT / 'python-hardening.Dockerfile').read_text()
     if MARKER in original:
-        if stage not in original:
+        if stage not in original or hardening not in original:
             raise ValueError('SQLite security stage differs from reviewed input')
         return
     matches = list(re.finditer(r'^FROM [^\n]+ AS ' + re.escape(target) + r'$', original, re.M))
@@ -24,6 +25,12 @@ def apply(dockerfile, target):
         'python3 -c "import sqlite3; assert sqlite3.sqlite_version == \'3.54.1\'"\n'
     )
     result = original[:match.end()] + install + original[match.end():]
+    tail = result[match.end():]
+    user = re.search(r'^USER [1-9][0-9]*:[0-9]+$', tail, re.M)
+    if not user or re.search(r'^FROM ', tail[:user.start()], re.M):
+        raise ValueError('Expected a non-root Python runtime user in ' + target)
+    pos = match.end() + user.start()
+    result = result[:pos] + hardening + result[pos:]
     first = re.search(r'^FROM ', result, re.M)
     if first is None:
         raise ValueError('Dockerfile has no build stage')

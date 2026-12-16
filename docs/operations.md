@@ -1,5 +1,13 @@
 # Operations
 
+## Verify a maintenance update
+
+1. Compare the proposed version to the installed inventory. Preserve the prior ZIP, private registry images, site build receipts and a consistent database and artifact checkpoint.
+2. Review the Terraform plan. Separate application updates from OKE version, pool and add-on changes. Stop on unexpected replacements.
+3. After rollout, check authenticated Studio access and anonymous denial. Run a small training task, verify its artifact and activate a private serving target for a representative request.
+4. While workloads are running, capture their image IDs and security contexts. Suspend the test target, confirm resources drain and record the outcome. Protect raw pod and installer evidence as operational data.
+5. If validation fails, follow the recovery procedure below. A Helm rollback restores application configuration only. Database and artifact recovery require a coordinated checkpoint.
+
 ## Access and sessions
 
 Studio uses OCI IAM sign-in and the persistent application user directory. Browser sessions last 20 minutes and then require a fresh sign-in. Automatic browser-token refresh is disabled; signature and token-binding checks remain enabled. Application roles and removals survive installer reruns. Initial invitation variables do not continuously overwrite the directory.
@@ -58,7 +66,7 @@ Back up this profile with the destination's protected recovery material. Update 
 
 Retain the previous package, configuration, image digests, protected state, and compatible recovery checkpoint. Start the build host before rerunning installation from the new package.
 
-Keep `kubernetes_version` and `oke_node_image_id` set to the deployed values during routine application maintenance. The all-in-one release defaults to Kubernetes `v1.37.0`; earlier packages could select the newest regional version when this input was empty. Preserve an existing site's version explicitly before upgrading the package. Node images remain region-specific and are selected from the matching OKE catalog when no image is supplied. Review any cluster-version or node-image change in the plan as a separate infrastructure upgrade.
+Keep `kubernetes_version` and `oke_node_image_id` set to the deployed values during routine application maintenance. The all-in-one release defaults to Kubernetes `v1.37.1`; earlier packages could select the newest regional version when this input was empty. Preserve an existing site's version explicitly before upgrading the package. Node images remain region-specific and are selected from the matching OKE catalog when no image is supplied. Review any cluster-version or node-image change in the plan as a separate infrastructure upgrade.
 
 For a builder created before SSH host-key pinning, obtain its public host key through authenticated OCI console access and set `bootstrap_ssh_host_key` before applying this package. For example, read `/etc/ssh/ssh_host_ed25519_key.pub` from that console. Do not establish trust using an unauthenticated SSH key scan. An absent or incorrect pin fails closed; the package does not replace an existing builder automatically. Leave this setting empty for new builders.
 

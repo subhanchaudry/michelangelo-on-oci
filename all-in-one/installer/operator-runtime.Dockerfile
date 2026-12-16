@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM docker.io/library/golang@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0 AS build-base
+FROM --platform=$BUILDPLATFORM docker.io/library/golang@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb AS build-base
 ENV GOOS=linux GOARCH=amd64 CGO_ENABLED=0
 
 FROM build-base AS kuberay-build

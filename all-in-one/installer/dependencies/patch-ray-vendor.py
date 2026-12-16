@@ -11,7 +11,7 @@ vendor = root/'ray/_private/runtime_env/agent/thirdparty_files'
 if not vendor.is_dir():
     raise RuntimeError('Reviewed Ray vendored import directory is missing')
 metadata = list(vendor.glob('aiohttp-*.dist-info'))
-if len(metadata) != 1 or metadata[0].name != 'aiohttp-3.14.1.dist-info':
+if len(metadata) != 1 or metadata[0].name != 'aiohttp-3.14.3.dist-info':
     raise RuntimeError('Ray vendored aiohttp differs from the reviewed input')
 # pip --target leaves superseded distribution metadata behind.
 packages = {line.split(' @ ')[0].lower().replace('-', '_') for line in lock.read_text().splitlines()}

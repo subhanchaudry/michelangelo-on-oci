@@ -2,5 +2,13 @@
   "repository": "https://github.com/temporalio/temporal.git",
   "tag": "v1.24.2",
   "commit": "5677de76317b572458b8f151525886df87869972",
-  "purpose": "Preserve Temporal server and schema version; update vulnerable Go dependencies. Retain original otelgrpc tracing adapter API."
+  "purpose": "Update compression and JOSE libraries while retaining Temporal server, MySQL schema, and tracing APIs.",
+  "github.com/klauspost/compress": "v1.20.4",
+  "github.com/go-jose/go-jose/v4": "v4.1.9",
+  "cli": {
+    "tag": "v1.10.2",
+    "asset": "https://github.com/temporalio/cli/releases/download/v1.10.2/temporal_cli_1.10.2_linux_amd64.tar.gz",
+    "asset_digest": "sha256:83393382bc386e64e6b18fd62e2f145662e38a130b075c9c71c4ff65eacf7894",
+    "github.com/klauspost/compress": "v1.20.4"
+  }
 }

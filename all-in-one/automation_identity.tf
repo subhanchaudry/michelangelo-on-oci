@@ -108,29 +108,13 @@ resource "oci_identity_policy" "bootstrap" {
   provider       = oci.home
   compartment_id = var.compartment_id
   name           = "${local.name}-bootstrap"
-  description    = "Bootstrap access limited to workload compartment"
+  description    = "Bootstrap access limited to this deployment"
   statements = [
-    "Allow dynamic-group id ${oci_identity_dynamic_group.bootstrap.id} to manage cluster-family in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.bootstrap.id} to manage clusters in compartment id ${var.compartment_id} where target.cluster.id='${oci_containerengine_cluster.platform.id}'",
     "Allow dynamic-group id ${oci_identity_dynamic_group.bootstrap.id} to read repos in compartment id ${var.compartment_id} where target.repo.name='${oci_artifacts_container_repository.platform.display_name}'",
-    "Allow dynamic-group id ${oci_identity_dynamic_group.bootstrap.id} to read buckets in compartment id ${var.compartment_id}",
+    "Allow dynamic-group id ${oci_identity_dynamic_group.bootstrap.id} to read buckets in compartment id ${var.compartment_id} where any {target.bucket.name='${oci_objectstorage_bucket.artifacts.name}', target.bucket.name='${oci_objectstorage_bucket.logs.name}'}",
   ]
 }
-# The OKE cluster identity creates its public ingress load balancer and attaches its reserved IP.
-resource "oci_identity_policy" "cluster_load_balancer" {
-  provider       = oci.home
-  compartment_id = var.compartment_id
-  name           = "${local.name}-oke-edge"
-  description    = "Load balancer access for this stack's OKE cluster"
-  # OKE CSI uses the cluster resource principal (Oracle OKE key-delegate docs).
-  # Provisioning and attaching the edge PVC stays within this workload compartment.
-  statements = [
-    "Allow any-user to manage volume-family in compartment id ${var.compartment_id} where all {request.principal.type='cluster', request.principal.id='${oci_containerengine_cluster.platform.id}'}",
-    "Allow any-user to use instances in compartment id ${var.compartment_id} where all {request.principal.type='cluster', request.principal.id='${oci_containerengine_cluster.platform.id}'}",
-    "Allow any-user to manage load-balancers in compartment id ${var.compartment_id} where all {request.principal.type='cluster', request.principal.id='${oci_containerengine_cluster.platform.id}'}",
-    "Allow any-user to manage virtual-network-family in compartment id ${var.compartment_id} where all {request.principal.type='cluster', request.principal.id='${oci_containerengine_cluster.platform.id}'}",
-  ]
-}
-
 # Serving and delivery may pull images/read artifacts, with no registry or object writes.
 resource "oci_identity_domains_user" "runtime_reader" {
   provider      = oci.home

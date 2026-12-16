@@ -220,7 +220,7 @@ PUBLIC_HOST {
                  [("OAUTH2_PROXY_CLIENT_ID", "client-id"), ("OAUTH2_PROXY_CLIENT_SECRET", "client-secret"), ("OAUTH2_PROXY_COOKIE_SECRET", "cookie-secret")]],
          "volumeMounts": mounts, "securityContext": security,
          "resources": {"requests": {"cpu": "50m", "memory": "64Mi"}, "limits": {"memory": "256Mi"}}},
-        {"name": "session-store", "image": DEFAULT_SESSION_STORE,
+        {"name": "session-store", "image": config.get("session_store_image", DEFAULT_SESSION_STORE),
          "command": ["redis-server"],
          "args": ["--bind", "127.0.0.1", "--protected-mode", "yes", "--port", "6379",
                   "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"],
