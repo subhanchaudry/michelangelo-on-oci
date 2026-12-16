@@ -1,5 +1,15 @@
 # Security and operating boundaries
 
+## Release decisions
+
+| Scope | Evidence to retain | When to stop |
+| --- | --- | --- |
+| Published application | Signed inventory, exact digest scans, SBOMs, corresponding source, licenses and qualification receipts | Signature mismatch, missing source obligations or unresolved applicable findings |
+| Customer builds | Installed Router and Triton digests, recipe hash, site scans and SBOMs | Missing evidence or any High or Critical finding in a site build |
+| Oracle-managed OKE | Regional version, add-on digests, scan date, owner and scope of any decision | The inventory changes or an approval expires or excludes the intended use |
+
+Record the actual running image IDs and workload restrictions during Ray execution and model delivery. An idle cluster cannot establish those roles. Isolated testing approval does not authorize public distribution.
+
 ## Identity and access
 
 OCI IAM authenticates human users; the application directory controls application access. Publisher and runtime-reader machine accounts have separate responsibilities. The compute manager manages Ray in `default` and observes Pods and logs with read-only access. Native admission checks runtime templates and generated workloads. The shared lifecycle identity is restricted to catalog registration and existing serving targets.

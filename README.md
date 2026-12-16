@@ -2,7 +2,9 @@
 
 Deploy Michelangelo AI on Oracle Cloud Infrastructure with private OKE workloads, OCI IAM sign-in, managed MySQL, Object Storage, and private Container Registry.
 
-**Distribution: 0.13.0-oci.1 · Upstream: Michelangelo v0.13.0**
+**Source candidate · 0.13.0-oci.1 · Michelangelo v0.13.0**
+
+> The repository contains deployment source. Signed installation packages and public container images are pending qualification. Keep existing sites on their current package until the [release assets](https://github.com/subhanchaudry/michelangelo-on-oci/releases) are published. GitHub’s automatic source ZIP lacks the signed image inventory.
 
 Michelangelo on OCI brings the model lifecycle into your OCI tenancy: develop and evaluate models, preserve their lineage, run batch predictions, and serve eligible models through private endpoints.
 
@@ -10,9 +12,13 @@ The distribution combines pinned upstream source with OCI deployment infrastruct
 
 ![Michelangelo on OCI architecture](docs/architecture.svg)
 
-[Architecture guide](docs/architecture.md) · [Download diagram (PNG)](docs/architecture.png)
+[Runtime and distribution architectures](docs/architecture.md) · [Download diagram (PNG)](docs/architecture.png)
 
-## Choose a deployment path
+## How the complete installation works
+
+The installer checks the signed inventory, mirrors 24 Linux AMD64 images from GitHub Container Registry (GHCR) by digest and builds MySQL Router and NVIDIA Triton privately at the site. It scans both site builds and verifies reader access before maintenance. Workloads pull from the customer’s private OCI Container Registry (OCIR).
+
+## Choose a deployment path after publication
 
 | Package | Includes | Use |
 | --- | --- | --- |
@@ -25,7 +31,7 @@ Use **all-in-one** for a complete installation. Each path owns an independent Te
 ## Start here
 
 1. Review [requirements and installation](docs/installation.md), including tenancy permissions, capacity, IAM, and network access.
-2. Obtain the versioned package and its SHA-256 file from the repository's [Releases](https://github.com/subhanchaudry/michelangelo-on-oci/releases). Verify the checksum before extraction.
+2. Once published, obtain the versioned package and its SHA-256 file from the repository's [Releases](https://github.com/subhanchaudry/michelangelo-on-oci/releases). Verify the checksum before extraction.
 3. Deploy from the extracted package and open the resulting `application_url`.
 4. Follow the [operations guide](docs/operations.md) for access, model workflows, monitoring, backup, and recovery.
 

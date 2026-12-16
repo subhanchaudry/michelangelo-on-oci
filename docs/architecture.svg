@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1320" viewBox="0 0 1600 1320" role="img" aria-labelledby="title desc">
 <title id="title">Michelangelo on OCI reference architecture</title>
-<desc id="desc">All-in-one release 0.13.0-oci.1. Public load balancer forwards TCP to Caddy and OAuth2 Proxy on private OKE nodes. OCI IAM authenticates users. Studio, API, controllers and Temporal coordinate Ray training and private Triton serving. MySQL persists metadata, workflow state and identities. Object Storage stores artifacts and lifecycle logs; OCIR holds images. A public build host installs through the private OKE API. Optional OCI Health Checks monitors the public edge and Monitoring sends alarms through OCI Notifications. The default topology has one system node and two CPU workers; select availability and capacity settings for your workload.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#356b85"/></marker></defs>
+<desc id="desc">All-in-one release 0.13.0-oci.1. Public load balancer forwards TCP to Caddy and OAuth2 Proxy on private OKE nodes. OCI IAM authenticates users. Studio, API, controllers and Temporal coordinate Ray training and private Triton serving. MySQL persists metadata, workflow state and identities. Object Storage stores artifacts and lifecycle logs; OCIR holds images. The bootstrap host imports 24 verified GHCR images and builds Router and Triton privately. It installs through the private OKE API. Optional OCI Health Checks monitors the public edge and Monitoring sends alarms through OCI Notifications. The default topology has one system node and two CPU workers; select availability and capacity settings for your workload.</desc>
 <style>text{font-family:Arial,Helvetica,sans-serif;fill:#172b3a}.title{font-size:36px;font-weight:700}.subtitle{font-size:18px;fill:#526674}.zone{font-size:17px;font-weight:700;letter-spacing:.5px}.heading{font-size:20px;font-weight:700}.body{font-size:17px}.small{font-size:15px;fill:#526674}.label{font-size:15px;fill:#294f66}</style>
 <rect width="1600" height="1320" fill="#fff"/>
 <rect x="40" y="36" width="6" height="68" fill="#b64031"/>
@@ -13,6 +12,7 @@
 <text x="88" y="203" class="body">Browser • Studio • API</text>
 <rect x="650" y="145" width="430" height="100" rx="12" fill="#fff" stroke="#91a8b8" stroke-width="1.5" stroke-dasharray=""/>
 <text x="668" y="175" class="heading">Deployment operator</text>
+<text x="668" y="229" class="small">GitHub release ZIP • signed image inventory</text>
 <text x="668" y="203" class="body">Local Terraform or OCI Resource Manager</text>
 <rect x="1170" y="145" width="360" height="100" rx="12" fill="#fff" stroke="#91a8b8" stroke-width="1.5" stroke-dasharray=""/>
 <text x="1188" y="175" class="heading">OCI IAM identity domain</text>
@@ -27,7 +27,7 @@
 <text x="118" y="464" class="heading">OCI flexible load balancer</text>
 <text x="118" y="492" class="body">Reserved IP • TCP 80 / 443</text>
 <rect x="760" y="434" width="375" height="64" rx="12" fill="#fff" stroke="#d5ac86" stroke-width="1.5" stroke-dasharray=""/>
-<text x="778" y="464" class="heading">Build / installer host</text>
+<text x="778" y="464" class="heading" style="font-size:17px">Bootstrap host • 24 imports + 2 builds</text>
 <text x="778" y="492" class="body">Public VM • operator SSH /32</text>
 <rect x="80" y="548" width="1080" height="254" rx="12" fill="#eff6fa" stroke="#8bb0c4" stroke-width="1.5" stroke-dasharray=""/>
 <text x="350" y="576" class="zone">PRIVATE NODE SUBNET  /  OKE SYSTEM + CPU POOLS</text>
@@ -72,7 +72,7 @@
 <rect x="1220" y="434" width="310" height="100" rx="12" fill="#fff" stroke="#91a8b8" stroke-width="1.5" stroke-dasharray=""/>
 <text x="1238" y="464" class="heading">Container Registry (OCIR)</text>
 <text x="1238" y="492" class="body">Private image repository</text>
-<text x="1238" y="516" class="body">Builder push • runtime pull</text>
+<text x="1238" y="516" class="body">Publisher push • reader pull</text>
 <rect x="1220" y="635" width="310" height="124" rx="12" fill="#fff" stroke="#91a8b8" stroke-width="1.5" stroke-dasharray=""/>
 <text x="1238" y="665" class="heading">Object Storage</text>
 <text x="1238" y="693" class="body">Private artifacts bucket</text>
@@ -93,21 +93,21 @@
 <text x="668" y="1080" class="heading">OCI Notifications</text>
 <text x="668" y="1108" class="body">Confirmed owner subscription • alarm events</text>
 <text x="668" y="1132" class="body">Optional budget alerts use the owner email</text>
-<polyline points="340,245 340,434" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="210,498 210,602" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="330,674 380,674" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="655,656 705,656" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="655,742 675,742 675,786 1040,786 1040,770" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="475,770 475,824 90,824 90,928 100,928" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="1350,245 1350,280 570,280 570,532 305,532 305,602" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
-<polyline points="865,245 865,434" fill="none" stroke="#906433" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
-<polyline points="948,498 948,521 1148,521 1148,838 585,838 585,895" fill="none" stroke="#906433" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
-<polyline points="1135,475 1220,475" fill="none" stroke="#906433" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="7 5"/>
-<polyline points="1220,518 1198,518 1198,588 1060,588 1060,602" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="1140,710 1220,710" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="805,770 805,816 1200,816 1200,744 1220,744" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="100,1102 72,1102 72,467 100,467" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="525,1100 650,1100" fill="none" stroke="#356b85" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="340,245 340,434" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(340 434) rotate(90)" fill="#356b85"/>
+<polyline points="210,498 210,602" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(210 602) rotate(90)" fill="#356b85"/>
+<polyline points="330,674 380,674" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(380 674) rotate(0)" fill="#356b85"/>
+<polyline points="655,656 705,656" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(705 656) rotate(0)" fill="#356b85"/>
+<polyline points="655,742 675,742 675,786 1040,786 1040,770" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(1040 770) rotate(-90)" fill="#356b85"/>
+<polyline points="475,770 475,824 90,824 90,928 100,928" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(100 928) rotate(0)" fill="#356b85"/>
+<polyline points="1350,245 1350,280 570,280 570,532 305,532 305,602" fill="none" stroke="#356b85" stroke-width="2" marker-start="url(#arrow)"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(305 602) rotate(90)" fill="#356b85"/>
+<polyline points="865,245 865,434" fill="none" stroke="#906433" stroke-width="2" stroke-dasharray="7 5"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(865 434) rotate(90)" fill="#356b85"/>
+<polyline points="948,498 948,521 1148,521 1148,838 585,838 585,895" fill="none" stroke="#906433" stroke-width="2" stroke-dasharray="7 5"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(585 895) rotate(90)" fill="#356b85"/>
+<polyline points="1135,475 1220,475" fill="none" stroke="#906433" stroke-width="2" stroke-dasharray="7 5"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(1220 475) rotate(0)" fill="#356b85"/>
+<polyline points="1220,518 1198,518 1198,588 1060,588 1060,602" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(1060 602) rotate(90)" fill="#356b85"/>
+<polyline points="1140,710 1220,710" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(1220 710) rotate(0)" fill="#356b85"/>
+<polyline points="805,770 805,816 1200,816 1200,744 1220,744" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(1220 744) rotate(0)" fill="#356b85"/>
+<polyline points="100,1102 72,1102 72,467 100,467" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(100 467) rotate(0)" fill="#356b85"/>
+<polyline points="525,1100 650,1100" fill="none" stroke="#356b85" stroke-width="2"/><path d="M -13 -5 L 0 0 L -13 5 Z" transform="translate(650 1100) rotate(0)" fill="#356b85"/>
 <rect x="349" y="263" width="162.0" height="20" rx="2" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-dasharray=""/>
 <text x="352" y="278" class="label">HTTPS • DNS hostname</text>
 <rect x="219" y="523" width="123.0" height="20" rx="2" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-dasharray=""/>

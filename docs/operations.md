@@ -1,5 +1,13 @@
 # Operations
 
+## Verify a maintenance update
+
+1. Compare the proposed version to the installed inventory. Preserve the prior ZIP, private registry images, site build receipts and a consistent database and artifact checkpoint.
+2. Review the Terraform plan. Separate application updates from OKE version, pool and add-on changes. Stop on unexpected replacements.
+3. After rollout, check authenticated Studio access and anonymous denial. Run a small training task, verify its artifact and activate a private serving target for a representative request.
+4. While workloads are running, capture their image IDs and security contexts. Suspend the test target, confirm resources drain and record the outcome. Protect raw pod and installer evidence as operational data.
+5. If validation fails, follow the recovery procedure below. A Helm rollback restores application configuration only. Database and artifact recovery require a coordinated checkpoint.
+
 ## Access and sessions
 
 Studio uses OCI IAM sign-in and the persistent application user directory. Browser sessions last 20 minutes and then require a fresh sign-in. Automatic browser-token refresh is disabled; signature and token-binding checks remain enabled. Application roles and removals survive installer reruns. Initial invitation variables do not continuously overwrite the directory.

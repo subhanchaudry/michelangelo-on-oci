@@ -1,5 +1,9 @@
 # Installation
 
+## Before downloading
+
+These steps apply to a published release. For 0.13.0-oci.1 the source is available for review while installation assets are pending. Proceed only when the [release page](https://github.com/subhanchaudry/michelangelo-on-oci/releases) provides the named ZIP and its checksum. Stop if either is absent. Do not substitute a branch archive or a test key.
+
 ## Prerequisites
 
 - An OCI tenancy, its home region, and an existing workload compartment for all-in-one. Foundation packages instead create a child compartment under the supplied parent.
