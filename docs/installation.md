@@ -8,7 +8,7 @@
 - Owner contact addresses for the separate publisher and runtime-reader machine accounts. These can use the same owned contact mailbox if your domain permits it.
 - Permission to enable public signing-verification keys on the identity domain, or confirmation they are already accessible. `enable_public_signing_certificate_access=true` changes a shared domain setting; destroy does not revert it. Private signing keys remain private.
 - An operator public IPv4 address supplied as a `/32`. SSH to the public build host is restricted to this address. OCI Resource Manager can use its private endpoint.
-- Outbound access to upstream Git, image registries, package repositories, and certificate issuance services.
+- Outbound access to ghcr.io and its blob endpoints, OCIR, upstream Git, Helm and image registries, package repositories, and certificate issuance services.
 
 For local all-in-one deployment, use Terraform `>=1.5.7, <2.0.0`, Python 3.9 or later, the OCI Python SDK, and your configured OCI credentials. The provider lock files select dependency versions. Resource Manager supplies its job identity.
 
@@ -18,7 +18,7 @@ The default hostname uses the reserved IP with `sslip.io`. For an owned `public_
 
 Keep extracted deployment workspaces and sensitive state outside the source repository.
 
-The all-in-one package defaults to Kubernetes `v1.37.0`. It does not select a newer version when the regional OKE catalog changes. Confirm availability in your region before deploying. To use another compatible version, set `kubernetes_version` explicitly and review the matching OKE node image.
+The all-in-one package defaults to Kubernetes `v1.37.1`. It does not select a newer version when the regional OKE catalog changes. Confirm availability in your region before deploying. To use another compatible version, set `kubernetes_version` explicitly and review the matching OKE node image.
 
 ```sh
 shasum -a 256 -c michelangelo-all-in-one-0.13.0-oci.1.zip.sha256
@@ -44,7 +44,9 @@ terraform output application_url
 
 Select the destination region and your tenancy's actual home region. Supply an existing compartment, the IAM domain URL, invited users, machine-account contact addresses, and the operator IPv4 `/32`. Set `use_resource_manager_private_endpoint=false` for local execution. An optional SSH public key enables later builder access; never supply a private key in variables.
 
-Apply provisions infrastructure, builds and pushes images to your private registry, installs the platform, configures authentication, and registers lifecycle examples. Keep the applying job running through installer completion. If it fails, retain its protected logs and correct the reported error before rerunning.
+Use the named release ZIP. The automatically generated GitHub source archive does not include the signed image inventory. Verify the ZIP checksum against the release and confirm the release public key fingerprint against the reviewed source in `tools/release-key.sha256`. The bootstrap host needs access to public GHCR and its layer downloads. The installer verifies each Linux AMD64 digest, copies missing images and checks the private copy using the runtime identity before entering maintenance. Keep earlier images available for rollback.
+
+Apply provisions infrastructure, verifies the signed image manifest and copies pinned images from public GHCR into your private OCIR repository, installs the platform, configures authentication, and registers lifecycle examples. Keep the applying job running through installer completion. If it fails, retain its protected logs and correct the reported error before rerunning.
 
 ## Complete deployment with Resource Manager
 

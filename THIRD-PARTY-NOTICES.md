@@ -20,7 +20,7 @@ The identity, artifact-delivery, and CPU workflow images build SQLite 3.54.1 fro
 
 ## Dependencies and images
 
-Release ZIPs contain deployment source and dependency instructions; they do not bundle upstream container-image layers or downloaded Python, Go, or operating-system packages. Installation obtains third-party software from the configured upstream sources and builds images in the customer's registry.
+Release ZIPs contain deployment source and dependency instructions; they do not bundle upstream container-image layers or downloaded Python, Go, or operating-system packages. The all-in-one installer copies approved prebuilt images by digest into the customer's private registry. The source revision and image inventory accompany each release. External dependencies remain subject to their own terms.
 
 Dependency inputs are recorded in `DEPENDENCIES.json`, the Terraform provider lock files, and the all-in-one installer dependency locks. The installer records the executable digests it deploys. Retain the licenses and notices supplied in those components. Redistribution of built images requires reviewing their own terms, including source-availability obligations where applicable.
 

@@ -24,7 +24,7 @@ The default topology includes one system node and two CPU workers, providing sch
 
 Optional owner notifications include external HTTPS monitoring of the OAuth2 readiness endpoint, plus alarms for failed checks and missing measurements. Application-edge monitoring complements the existing node-level load-balancer alarms.
 
-The all-in-one Kubernetes default is fixed at `v1.37.0`. Newer regional versions require an explicit selection, preventing an ordinary application maintenance plan from silently selecting a cluster upgrade. Existing sites should retain their deployed version and node image in their configuration.
+The all-in-one Kubernetes default is fixed at `v1.37.1`. Newer regional versions require an explicit selection, preventing an ordinary application maintenance plan from silently selecting a cluster upgrade. Existing sites should retain their deployed version and node image in their configuration.
 
 The Temporal readiness helper uses a pinned Alpine image with an explicit operating-system package inventory. Python runtime images include SQLite 3.54.1, built from pinned upstream source with FTS5, session APIs, and limited-update/delete support.
 
@@ -40,7 +40,7 @@ Before upgrading, retain the previous package, configuration, image inventory, p
 
 The distribution pins upstream commit `22f282b7641ed88af97061c66040cdc18f04347d`. Upstream 0.13 supports string trainer columns and rejects unknown column types. Kueue scheduling is not enabled. Optional SeaweedFS, GCS, and LiteLLM integrations are outside the default OCI profile.
 
-The packaged Go builder includes the Kubernetes protobuf compatibility flag required by this upstream version. The inherited `installer/release/platform/releases/v0.11.0/` directory supplies compatibility helpers; the v0.13.0 source manifest selects the installed application version.
+The all-in-one installer imports verified prebuilt application images into private OCIR. The release builder includes the Kubernetes protobuf compatibility flag required by this upstream version. The inherited `installer/release/platform/releases/v0.11.0/` directory supplies compatibility helpers; the v0.13.0 source manifest selects the installed application version.
 
 Browser sessions require sign-in after 20 minutes. The default CPU topology does not provide high availability, GPU execution, or project-level team isolation. Example workflows illustrate platform operation; customers assess model quality with their own data and evaluation criteria. Upstream features marked **Coming soon** retain that status.
 

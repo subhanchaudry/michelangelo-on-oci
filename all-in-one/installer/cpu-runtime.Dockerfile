@@ -20,8 +20,8 @@ RUN python3 -m pip install --no-cache-dir --no-deps '/wheels/'*.whl && \
     python3 -c 'import importlib.util; assert importlib.util.find_spec("pyspark") is None' && \
     python3 -m pip freeze > /opt/michelangelo-runtime.lock && \
     rm -rf /wheels
-# KubeRay supplies wget health probes to every Ray container.
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends wget && rm -rf /var/lib/apt/lists/*
+# The release KubeRay operator uses Python for its loopback health checks.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && ! command -v wget
 # The runtime does not use terminal capability analysis. Remove the affected
 # infocmp utility (CVE-2025-69720), retaining ncurses libraries and other tools.
 RUN rm -f /usr/bin/infocmp && ! command -v infocmp

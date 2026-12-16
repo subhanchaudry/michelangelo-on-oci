@@ -26,7 +26,7 @@ variable "availability_domain" {
 variable "kubernetes_version" {
   description = "OKE Kubernetes version. The release default is fixed; select upgrades explicitly."
   type        = string
-  default     = "v1.37.0"
+  default     = "v1.37.1"
 }
 variable "oke_node_image_id" {
   type    = string

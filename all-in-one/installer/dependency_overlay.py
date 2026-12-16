@@ -9,7 +9,7 @@ ROOT = Path(__file__).parent
 PYTHON = 'python@sha256:2b4f19dae3a777dfc3b76730bda1e82e1f66ab2a2686fa93ca78edbfb4f04ffe'
 STATIC = 'gcr.io/distroless/static-debian13@sha256:a8a6666cb7b13df7d18fd65b4264c2edafbce92acc0f32c423b5470d7d717665'
 TRITON = 'nvcr.io/nvidia/tritonserver@sha256:1f08352ff9318894ca24bb36a532ad450b1289f7a6aeb163ae752a446c400fe6'
-GO = 'golang@sha256:672c944cfd07599b5f1bb179869270cdc94c6254e41db4d431259693cb286b82'
+GO = 'golang@sha256:69a66737734b5ce5a8fd0d5f4a6f2cfa052d4c5771d9617947b0603680551deb'
 COLLECTOR_COMMIT = 'c9ddfc2459dabc4149b8f383df2f6f6325e9b56c'
 
 
@@ -91,4 +91,6 @@ def prepare_demo(source):
 
     replace(dockerfile, 'FROM ${PYTHON_BASE} AS delivery\n',
         'FROM ${PYTHON_BASE} AS delivery\n'
-        'RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*\n')
+        'RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*\n'
+        '# Remove the unused tool affected by CVE-2025-69720.\n'
+        'RUN rm -f /usr/bin/infocmp && ! command -v infocmp\n')

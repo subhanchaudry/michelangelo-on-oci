@@ -30,7 +30,7 @@ locals {
   availability_domain = coalesce(var.availability_domain, data.oci_identity_availability_domains.available.availability_domains[0].name)
   # A newer regional catalog must not turn a routine apply into a cluster upgrade.
   # Explicit null/empty values retain the same release default as omitted input.
-  kubernetes_version = coalesce(var.kubernetes_version, "v1.37.0")
+  kubernetes_version = coalesce(var.kubernetes_version, "v1.37.1")
   node_images = { for image in data.oci_containerengine_node_pool_option.available.sources : image.source_name => image.image_id if image.source_type == "IMAGE" && strcontains(image.source_name, "OKE") && !strcontains(lower(image.source_name), "aarch64") && !strcontains(lower(image.source_name), "gpu") && strcontains(image.source_name, trimprefix(local.kubernetes_version, "v"))
   }
   node_image       = try(length(trimspace(var.oke_node_image_id)) > 0, false) ? var.oke_node_image_id : local.node_images[reverse(sort(keys(local.node_images)))[0]]
