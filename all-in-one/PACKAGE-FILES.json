@@ -77,6 +77,7 @@
   "installer/operator-runtime.Dockerfile",
   "installer/operator_images.py",
   "installer/pipeline_revisions.py",
+  "installer/python-hardening.Dockerfile",
   "installer/qualification/publication.py",
   "installer/qualification/release_guard.go",
   "installer/qualification/release_guard_test.go",

@@ -69,8 +69,10 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('registry')
     parser.add_argument('out', type=Path)
-    parser.add_argument('--baseline',type=Path)
-    parser.add_argument('--trial-caddy',action='store_true')
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument('--baseline',type=Path)
+    scope.add_argument('--trial-python',action='store_true',help='Only delivery, examples and identity. Produces an incomplete trial lock.')
+    scope.add_argument('--trial-caddy',action='store_true')
     args = parser.parse_args()
     if not args.registry.split('/')[0].endswith('.ocir.io') or '/' not in args.registry:
         raise ValueError('Private staging requires a dedicated OCIR repository')
@@ -81,6 +83,8 @@ def main():
     names = release.ALL
     if args.trial_caddy:
         names = {'caddy'}
+    elif args.trial_python:
+        names = {'delivery','examples','identity'}
     elif args.baseline:
         if release.sha((args.baseline/'release.pub').read_bytes()) != (release.ROOT/'tools/release-key.sha256').read_text().strip():
             raise ValueError('Baseline key is not trusted')
@@ -88,7 +92,7 @@ def main():
         old = release.images.verify(args.baseline, version)
         subprocess.run(['git','merge-base','--is-ancestor',old['revision'],revision],check=True)
         names = set(release.changed_since(old['revision'])['build'])
-        if names & ((release.images.APP - {'examples','collector','identity'}) | {'mysql_router'}):
+        if names & ((release.images.APP - {'examples','collector','identity','delivery'}) | {'mysql_router'}):
             names = release.ALL
         records = old['images'].copy()
     args.out.mkdir(parents=True,exist_ok=False)
@@ -106,7 +110,7 @@ def main():
         doc = dict(schema=1, revision=revision, release=release.VERSION, images=records)
         for missing in failed:
             records.pop(missing,None)
-        if not args.trial_caddy and not failed:
+        if not (args.trial_caddy or args.trial_python or failed):
             release.images.validate(doc,release.VERSION)
         install.save(args.out/'images.lock.json',doc)
         install.save(args.out/'private-sources.json',sources)
