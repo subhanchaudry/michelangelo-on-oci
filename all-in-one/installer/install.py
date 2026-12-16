@@ -392,7 +392,7 @@ def build(config, source, initial_values, selected=None):
     import dependency_overlay
     images = {}
     (source / 'release-build').mkdir(exist_ok=True)
-    if selected is None:
+    if selected is None or 'apiserver' in selected:
         run(['helm', 'repo', 'add', 'cadence', 'https://cadence-workflow.github.io/cadence-charts'])
         run(['helm', 'repo', 'add', 'temporal', 'https://go.temporal.io/helm-charts'])
         run(['helm', 'repo', 'update'])
@@ -405,7 +405,7 @@ def build(config, source, initial_values, selected=None):
             if not details.get('digest'):
                 raise RuntimeError('Built image lacks immutable digest: ' + name)
             details['pinned'] = details['image'].split(':')[0] + '@' + details['digest']
-    if selected is None or 'examples' in selected:
+    if selected is None or selected & {'examples','triton','delivery'}:
         if not (source / 'demo-source').exists():
             run([sys.executable, RELEASE / 'scripts/prepare-demo-image-context.py', '--source', source])
         import service_auth
@@ -423,7 +423,9 @@ def build(config, source, initial_values, selected=None):
         (source / 'demo-source').chmod(0o755)
         # Package the portable model delivery and inference source, using the
         # reviewed hash-locked dependencies. Models remain inactive until submitted.
-        for target in (('delivery', 'triton') if selected is None else ()):
+        for target in ('delivery', 'triton'):
+            if selected is not None and target not in selected:
+                continue
             image = config['registry'] + ':' + target + '-' + tag
             metadata = source / ('release-build/' + target + '-image.json')
             run(['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push', '--target', target, '--no-cache-filter', target,

@@ -5,13 +5,15 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+import shutil
 
 import release
 import install
+import support_images
 import release_support_images
 
 
-def build(registry, names, version):
+def build(registry, names, version, failures):
     config = dict(registry=registry, registry_username=os.environ['STAGE_USER'],
                   registry_password=os.environ['STAGE_PASSWORD'], object_storage_namespace='build',
                   region='us-chicago-1', artifact_bucket='build', public_hostname='build.invalid')
@@ -21,21 +23,45 @@ def build(registry, names, version):
     install.WORK.mkdir(mode=0o700, exist_ok=True)
     os.environ.pop('STAGE_PASSWORD',None)
     os.environ.pop('STAGE_USER',None)
-    if names == release.ALL:
-        install.toolchains('v1.37.1', builder=True)
-        app = install.build(config, install.prepare_source(), install.values(config,'mysql.invalid'))
-        return {**app,**json.loads((install.WORK/'support-images.json').read_text())}
-    app_names = names & release.images.APP
-    support_names = names - app_names
-    if not app_names <= {'examples', 'collector', 'identity'} or 'mysql_router' in names:
-        raise ValueError('Shared source changes require the complete build')
-    app = install.build(config,install.prepare_source(),{},app_names) if app_names else {}
+    app = {}
+    support_names = names & release.images.SUPPORT
+    if names & release.images.APP:
+        base = install.prepare_source()
+        groups = [{'apiserver','controllermgr','worker','ui'}, {'delivery'}, {'triton'},
+                  {'collector'}, {'examples'}, {'identity'}]
+        for group in groups:
+            if not names & group:
+                continue
+            try:
+                if 'apiserver' in group:
+                    install.toolchains('v1.37.1', builder=True)
+                with tempfile.TemporaryDirectory(dir=install.WORK) as tmp:
+                    source = shutil.copytree(base,Path(tmp)/'src',symlinks=True)
+                    result = install.build(config,source,install.values(config,'mysql.invalid'),group)
+                    if set(result) != group:
+                        raise ValueError('Incomplete application build group')
+                    app.update(result)
+            except Exception as exc:
+                failures.extend(sorted(group))
+                print('Build failed:', sorted(group), type(exc).__name__, flush=True)
     if not support_names:
         return app
     install.run(['docker','login',registry.split('/')[0],'-u',config['registry_username'],'--password-stdin'],
                 stdin=config['registry_password']+'\n', sensitive=True)
     install.save(install.WORK/'support-images.json',{})
-    support = release_support_images.build(install,config,version,release.sha(manifest.read_bytes()),support_names)
+    checksum = release.sha(manifest.read_bytes())
+    if 'mysql_router' in support_names:
+        try:
+            support_images.build(install,config,version,checksum)
+        except Exception as exc:
+            failures.append('mysql_router')
+            print('Build failed: mysql_router',type(exc).__name__,flush=True)
+    try:
+        support = release_support_images.build(install,config,version,checksum,support_names,failures)
+    except Exception as exc:
+        support = json.loads((install.WORK/'support-images.json').read_bytes())
+        failures.extend(sorted(support_names-set(support)))
+        print('Support build failed:',type(exc).__name__,flush=True)
     return {**app, **support}
 
 
@@ -68,8 +94,9 @@ def main():
     args.out.mkdir(parents=True,exist_ok=False)
     with tempfile.TemporaryDirectory() as tmp:
         os.environ['DOCKER_CONFIG'] = tmp
-        fresh = build(args.registry,names,release.VERSION) if names else {}
-        if set(fresh) != names:
+        failed = []
+        fresh = build(args.registry,names,release.VERSION,failed) if names else {}
+        if set(fresh) | set(failed) != names or set(fresh) & set(failed):
             raise ValueError('Build inventory mismatch')
         sources = {}
         for name, item in fresh.items():
@@ -77,24 +104,29 @@ def main():
                                  repository=release.images.PREFIX+name.replace('_','-'))
             sources[name] = item['pinned']
         doc = dict(schema=1, revision=revision, release=release.VERSION, images=records)
-        if not args.trial_caddy:
+        for missing in failed:
+            records.pop(missing,None)
+        if not args.trial_caddy and not failed:
             release.images.validate(doc,release.VERSION)
         install.save(args.out/'images.lock.json',doc)
         install.save(args.out/'private-sources.json',sources)
-        failed = []
         for name, item in sorted(records.items()):
-            digest = item['digest']
-            ref = sources.get(name,item['repository']+'@'+digest)
-            if name == 'caddy':
-                subprocess.run(['docker','run','--rm','--network=none',ref,'caddy','version'],check=True)
-            for fmt in ('cyclonedx','json'):
-                subprocess.run(['trivy','image','--image-src','remote','--platform','linux/amd64',
-                                '--scanners','vuln','--format',fmt,'--output',args.out/(name+'.'+fmt),ref],check=True)
-            report = json.loads((args.out/(name+'.json')).read_bytes())
-            if not report.get('Results') or ref not in report['Metadata'].get('RepoDigests',[]):
-                raise ValueError('Missing digest-bound scan for '+name)
-            if any(v['Severity'] in ('HIGH','CRITICAL') for r in report['Results'] for v in r.get('Vulnerabilities',[])):
+            try:
+                digest = item['digest']
+                ref = sources.get(name,item['repository']+'@'+digest)
+                if name == 'caddy':
+                    subprocess.run(['docker','run','--rm','--network=none',ref,'caddy','version'],check=True)
+                for fmt in ('cyclonedx','json'):
+                    subprocess.run(['trivy','image','--timeout','20m','--image-src','remote','--platform','linux/amd64',
+                                    '--scanners','vuln','--format',fmt,'--output',args.out/(name+'.'+fmt),ref],check=True)
+                report = json.loads((args.out/(name+'.json')).read_bytes())
+                if not report.get('Results') or ref not in report['Metadata'].get('RepoDigests',[]):
+                    raise ValueError('Missing digest-bound scan for '+name)
+                if any(v['Severity'] in ('HIGH','CRITICAL') for r in report['Results'] for v in r.get('Vulnerabilities',[])):
+                    failed.append(name)
+            except Exception as exc:
                 failed.append(name)
+                print('Scan failed:',name,type(exc).__name__,flush=True)
         if failed:
             raise SystemExit('Review required for '+', '.join(failed))
 

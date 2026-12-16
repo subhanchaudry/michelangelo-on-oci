@@ -167,3 +167,21 @@ class AlpinePackages(unittest.TestCase):
                     self.assertRegex(spec,r'^[a-z0-9_-]+>=[0-9.]+-r\d+$',path.name)
                     checked += 1
         self.assertGreaterEqual(checked,34)
+
+class BuildIsolation(unittest.TestCase):
+    def test_failed_triton_does_not_block_identity(self):
+        import os
+        import build_candidate as builder
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            source = root/'base'
+            source.mkdir()
+            failures = []
+            with (patch.dict(os.environ,STAGE_USER='fixture',STAGE_PASSWORD='fixture'),
+                  patch.object(builder.install,'ROOT',root/'installer'),
+                  patch.object(builder.install,'WORK',root/'work'),
+                  patch.object(builder.install,'prepare_source',return_value=source),
+                  patch.object(builder.install,'build',side_effect=[RuntimeError('fixture'),{'identity':{}}])):
+                result = builder.build('ord.ocir.io/example/test',{'triton','identity'},release.VERSION,failures)
+            self.assertEqual(failures,['triton'])
+            self.assertEqual(set(result),{'identity'})

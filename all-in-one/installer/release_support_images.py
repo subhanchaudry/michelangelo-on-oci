@@ -55,7 +55,7 @@ def patch_kuberay_node_probes(operator):
     pods.write_text(template)
 
 
-def build(core, config, tag, manifest_sha256, selected=None):
+def build(core, config, tag, manifest_sha256, selected=None, failures=None):
     import image_provenance
     context = Path(tempfile.mkdtemp(prefix='release-support-build-', dir=core.WORK))
     sources = set(SOURCES)
@@ -87,49 +87,55 @@ def build(core, config, tag, manifest_sha256, selected=None):
     for name, dockerfile, target in builds:
         if selected is not None and name not in selected:
             continue
-        shutil.copyfile(core.ROOT / dockerfile, context / dockerfile)
-        image = config['registry'] + ':' + name.replace('_', '-') + '-' + tag
-        metadata = core.WORK / (name + '-build.json')
-        args = ['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push',
-                '--metadata-file', metadata, '-f', context / dockerfile, '-t', image]
-        if name in operator_binaries:
-            args += ['--build-arg', 'BINARY=' + operator_binaries[name]]
-        if name == 'envoy':
-            args += ['--no-cache-filter', 'runtime-security']
-        if target:
-            args += ['--target', target]
-        args.append(context)
-        core.run(args)
-        digest = json.loads(metadata.read_text())['containerimage.digest']
-        record = image_provenance.pin({name: {'image': image, 'digest': digest,
-            'pinned': config['registry'] + '@' + digest}}, core.run)[name]
-        if name == 'temporal_admin':
-            # Exercise the chart's non-root reader before publishing any schema Job.
-            core.run(['docker', 'run', '--rm', '--platform', 'linux/amd64',
-                      '--user', '1000:1000', '--network=none', '--read-only',
-                      '--cap-drop=ALL', '--security-opt=no-new-privileges',
-                      '--entrypoint', 'sh', record['pinned'], '-ec',
-                      'test -d /etc/temporal/schema/mysql/v8/temporal/versioned && '
-                      'test -d /etc/temporal/schema/mysql/v8/visibility/versioned && '
-                      'find /etc/temporal/schema/mysql/v8 -type f -exec cat {} + >/dev/null'],
-                     capture=True)
-            record['nonroot_schema_read_verified'] = True
-        if name == 'gateway':
-            # The chart's pre-install/upgrade hook overrides the entrypoint.
-            core.run(['docker', 'run', '--rm', '--platform', 'linux/amd64',
-                      '--entrypoint', 'envoy-gateway', record['pinned'],
-                      'certgen', '--help'], capture=True)
-            record['chart_certgen_command_verified'] = True
-        if name == 'kuberay':
-            core.run(['docker', 'run', '--rm', '--platform', 'linux/amd64',
-                      '--entrypoint', '/manager', record['pinned'], '--help'],
-                     capture=True)
-            record['chart_manager_command_verified'] = True
-        record.update(installer_source_manifest_sha256=manifest_sha256,
-                      platform='linux/amd64', release=tag, security_gate='requires-runtime-scan')
-        images[name] = record
-        # Helm dependencies concatenate repository:tag; retain the tag alongside
-        # the immutable executable digest rather than producing repository:@digest.
-        config[name + '_image'] = image + '@' + record['digest']
-        core.save(core.WORK / 'support-images.json', images)
+        try:
+            shutil.copyfile(core.ROOT / dockerfile, context / dockerfile)
+            image = config['registry'] + ':' + name.replace('_', '-') + '-' + tag
+            metadata = core.WORK / (name + '-build.json')
+            args = ['docker', 'buildx', 'build', '--platform', 'linux/amd64', '--push',
+                    '--metadata-file', metadata, '-f', context / dockerfile, '-t', image]
+            if name in operator_binaries:
+                args += ['--build-arg', 'BINARY=' + operator_binaries[name]]
+            if name == 'envoy':
+                args += ['--no-cache-filter', 'runtime-security']
+            if target:
+                args += ['--target', target]
+            args.append(context)
+            core.run(args)
+            digest = json.loads(metadata.read_text())['containerimage.digest']
+            record = image_provenance.pin({name: {'image': image, 'digest': digest,
+                'pinned': config['registry'] + '@' + digest}}, core.run)[name]
+            if name == 'temporal_admin':
+                # Exercise the chart's non-root reader before publishing any schema Job.
+                core.run(['docker', 'run', '--rm', '--platform', 'linux/amd64',
+                          '--user', '1000:1000', '--network=none', '--read-only',
+                          '--cap-drop=ALL', '--security-opt=no-new-privileges',
+                          '--entrypoint', 'sh', record['pinned'], '-ec',
+                          'test -d /etc/temporal/schema/mysql/v8/temporal/versioned && '
+                          'test -d /etc/temporal/schema/mysql/v8/visibility/versioned && '
+                          'find /etc/temporal/schema/mysql/v8 -type f -exec cat {} + >/dev/null'],
+                         capture=True)
+                record['nonroot_schema_read_verified'] = True
+            if name == 'gateway':
+                # The chart's pre-install/upgrade hook overrides the entrypoint.
+                core.run(['docker', 'run', '--rm', '--platform', 'linux/amd64',
+                          '--entrypoint', 'envoy-gateway', record['pinned'],
+                          'certgen', '--help'], capture=True)
+                record['chart_certgen_command_verified'] = True
+            if name == 'kuberay':
+                core.run(['docker', 'run', '--rm', '--platform', 'linux/amd64',
+                          '--entrypoint', '/manager', record['pinned'], '--help'],
+                         capture=True)
+                record['chart_manager_command_verified'] = True
+            record.update(installer_source_manifest_sha256=manifest_sha256,
+                          platform='linux/amd64', release=tag, security_gate='requires-runtime-scan')
+            images[name] = record
+            # Helm dependencies concatenate repository:tag; retain the tag alongside
+            # the immutable executable digest rather than producing repository:@digest.
+            config[name + '_image'] = image + '@' + record['digest']
+            core.save(core.WORK / 'support-images.json', images)
+        except Exception as exc:
+            if failures is None:
+                raise
+            failures.append(name)
+            print('Build failed:', name, type(exc).__name__, flush=True)
     return images

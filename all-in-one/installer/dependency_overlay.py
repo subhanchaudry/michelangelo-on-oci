@@ -81,9 +81,14 @@ def prepare_demo(source):
         'COPY docker/certifi-requirements.lock /opt/runtime-patches/certifi-requirements.lock\n'
         'COPY docker/virtualenv-requirements.lock /opt/runtime-patches/virtualenv-requirements.lock\n'
         'RUN python3 -m pip install --no-cache-dir --no-deps --require-hashes --upgrade -r /opt/runtime-patches/certifi-requirements.lock -r /opt/runtime-patches/virtualenv-requirements.lock\n'
-        'RUN apt-get update && apt-get purge -y linux-libc-dev libssl-dev nsight-systems-cli-2026.5.1 && '
-        'apt-get install -y --no-install-recommends libssl3t64=3.0.13-0ubuntu3.18 openssl=3.0.13-0ubuntu3.18 libbrotli1=1.1.0-2ubuntu0.1 libdbus-1-3=1.14.10-4ubuntu4.2 '
-        'apt=2.8.4ubuntu0.1 apt-utils=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1 && rm -rf /usr/local/cuda-13.4/NsightSystems-cli-2026.5.1 /var/lib/apt/lists/*\n'
+        'RUN rm -rf /var/lib/apt/lists/* && apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update && '
+        'apt-get purge -y linux-libc-dev libssl-dev nsight-systems-cli-2026.5.1 && '
+        'apt-get -o Acquire::Retries=3 install -y --no-install-recommends '
+        'libssl3t64 openssl libbrotli1 libdbus-1-3 apt apt-utils libapt-pkg6.0t64 && '
+        'for pair in libssl3t64=3.0.13-0ubuntu3.18 openssl=3.0.13-0ubuntu3.18 libbrotli1=1.1.0-2ubuntu0.1 '
+        'libdbus-1-3=1.14.10-4ubuntu4.2 apt=2.8.4ubuntu0.1 apt-utils=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1; do '
+        "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' \"${pair%%=*}\")\" ge \"${pair#*=}\" || exit 1; done && "
+        'rm -rf /usr/local/cuda-13.4/NsightSystems-cli-2026.5.1 /var/lib/apt/lists/*\n'
         'COPY --from=serving-dependencies')
 
     import sqlite_security
