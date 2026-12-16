@@ -15,8 +15,9 @@ COPY temporal_cli/ ./
 RUN go build -mod=readonly -trimpath -ldflags="-s -w -X github.com/temporalio/cli/internal/temporalcli.Version=1.10.2" -o /out/temporal ./cmd/temporal
 FROM admin-base AS admin
 USER 0:0
-RUN apk add --no-cache --upgrade busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
-    libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
+# Retain security floors as Alpine supersedes builds. Capture exact versions in the image SBOM.
+RUN apk add --no-cache --upgrade 'busybox>=1.37.0-r32' 'busybox-binsh>=1.37.0-r32' 'ssl_client>=1.37.0-r32' \
+    'libcrypto3>=3.5.10-r0' 'libssl3>=3.5.10-r0'
 # This distribution needs the MySQL schema tool and namespace CLI only.
 RUN rm -f /usr/local/bin/tdbg /usr/local/bin/temporal-cassandra-tool /usr/local/bin/temporal-elasticsearch-tool && rm -rf /etc/temporal/schema
 COPY --from=build /out/temporal-sql-tool /usr/local/bin/temporal-sql-tool
