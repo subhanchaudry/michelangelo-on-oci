@@ -49,7 +49,7 @@ def prepare_source(source):
         'FROM '+STATIC)
     replace(source/'docker/ui-prebuilt.Dockerfile',
         'RUN apk add --no-cache --upgrade libexpat',
-        'RUN apk add --no-cache --upgrade libexpat=2.11.0-r0 busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 libpng=1.6.59-r0 libxpm=3.5.20-r0 pcre2=10.49-r0 libx11=1.8.14-r0 tiff=4.7.2-r0 brotli-libs=1.2.1-r0 curl=8.23.0-r0 libcurl=8.23.0-r0 libxslt=1.1.43-r4 musl-utils=1.2.6-r3')
+        'RUN apk add --no-cache --upgrade "libexpat>=2.11.0-r0" "busybox>=1.37.0-r32" "busybox-binsh>=1.37.0-r32" "ssl_client>=1.37.0-r32" "libpng>=1.6.59-r0" "libxpm>=3.5.20-r0" "pcre2>=10.49-r0" "libx11>=1.8.14-r0" "tiff>=4.7.2-r0" "brotli-libs>=1.2.1-r0" "curl>=8.23.0-r0" "libcurl>=8.23.0-r0" "libxslt>=1.1.43-r4" "musl-utils>=1.2.6-r3"')
 
 
 def prepare_demo(source):

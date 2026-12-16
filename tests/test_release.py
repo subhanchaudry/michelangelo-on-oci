@@ -151,3 +151,19 @@ class PatchSelection(unittest.TestCase):
             self.assertEqual(release.changed_since('base')['build'],['caddy'])
         with patch.object(release,'git',side_effect=[paths,old,new.replace(b'v0.13',b'v0.14')]):
             self.assertIn('restore',release.changed_since('base')['checks'])
+
+class AlpinePackages(unittest.TestCase):
+    def test_generated_and_static_alpine_floors(self):
+        import re
+        import shlex
+        root = release.STACK / 'installer'
+        checked = 0
+        for path in [*root.glob('*Dockerfile'),root/'dependency_overlay.py']:
+            for line in path.read_text().replace('\\\n',' ').splitlines():
+                if 'apk add --no-cache --upgrade' not in line or '-r' not in line:
+                    continue
+                command = line.split('--upgrade ',1)[1].removesuffix("')")
+                for spec in shlex.split(command):
+                    self.assertRegex(spec,r'^[a-z0-9_-]+>=[0-9.]+-r\d+$',path.name)
+                    checked += 1
+        self.assertGreaterEqual(checked,34)
