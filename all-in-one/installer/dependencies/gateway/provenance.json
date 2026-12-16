@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/envoyproxy/gateway.git",
-  "tag": "v1.9.2",
-  "commit": "f9f92a112a4033abed5c8d43a5f7e37da257403c",
+  "tag": "v1.10.1",
+  "commit": "e2c83b25ec870dfaec99f116ef971ddc08c8b075",
   "purpose": "Preserve Gateway APIs while updating Go networking and JOSE dependencies.",
   "github.com/klauspost/compress": "v1.20.4"
 }

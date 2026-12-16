@@ -6,7 +6,7 @@ import shutil
 import tempfile
 
 SOURCES = {
-    'gateway': ('https://github.com/envoyproxy/gateway.git', 'v1.9.2', 'f9f92a112a4033abed5c8d43a5f7e37da257403c'),
+    'gateway': ('https://github.com/envoyproxy/gateway.git', 'v1.10.1', 'e2c83b25ec870dfaec99f116ef971ddc08c8b075'),
     'caddy': ('https://github.com/caddyserver/caddy.git', 'v2.11.9', '0d98caea58f794f88e709b1bef2880996a471bca'),
     'temporal': ('https://github.com/temporalio/temporal.git', 'v1.24.2', '5677de76317b572458b8f151525886df87869972'),
     'temporal_cli': ('https://github.com/temporalio/cli.git', 'v1.10.2', '1740694e64d7c667e880a0c48c78178c3acce386'),
@@ -59,8 +59,8 @@ def build(core, config, tag, manifest_sha256, selected=None, failures=None):
     import image_provenance
     context = Path(tempfile.mkdtemp(prefix='release-support-build-', dir=core.WORK))
     sources = set(SOURCES)
-    if selected == {'caddy'}:
-        sources = {'caddy'}
+    if selected in ({'caddy'}, {'gateway'}):
+        sources = set(selected)
     for name in sorted(sources):
         shutil.copytree(source(core, name), context / name, ignore=shutil.ignore_patterns('.git'))
     for dependency, destination in [('gateway', 'gateway'), ('caddy', 'caddy'), ('temporal', 'temporal'), ('temporal_cli', 'temporal_cli'), ('kuberay', 'kuberay/ray-operator'), ('kyverno', 'kyverno')]:

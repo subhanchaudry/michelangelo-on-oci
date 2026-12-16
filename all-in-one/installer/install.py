@@ -537,6 +537,17 @@ def qualify_ray_runtime(image):
             raise RuntimeError('Ray qualification container cleanup failed')
 
 
+def gateway_deployment(image):
+    # The controller otherwise generates a workload using its own default image.
+    if not re.fullmatch(r'[^@\s]+@sha256:[0-9a-f]{64}', image):
+        raise ValueError('A pinned Envoy image is required')
+    return {'pod': {'imagePullSecrets': [{'name': 'michelangelo-registry'}]},
+            'container': {'image': image, 'securityContext': {
+                'runAsUser': 65532, 'runAsGroup': 65532, 'runAsNonRoot': True,
+                'allowPrivilegeEscalation': False, 'capabilities': {'drop': ['ALL']},
+                'seccompProfile': {'type': 'RuntimeDefault'}}}}
+
+
 def prerequisites(config, images):
     import operator_images
     operator_images.prepare(sys.modules[__name__], config)
@@ -546,7 +557,7 @@ def prerequisites(config, images):
     run(['helm', 'upgrade', '--install', 'kuberay', 'kuberay/kuberay-operator', '--version', '1.7.2', '-f', WORK / 'kuberay-values.json',
          '-n', 'kuberay-system', '--create-namespace', '--wait', '--timeout', '10m'])
     run(['helm', 'upgrade', '--install', 'envoy-gateway', 'oci://docker.io/envoyproxy/gateway-helm',
-         '--version', 'v1.9.2', '-f', WORK / 'gateway-values.json', '-n', 'envoy-gateway-system', '--create-namespace', '--wait', '--timeout', '10m'])
+         '--version', 'v1.10.1', '-f', WORK / 'gateway-values.json', '-n', 'envoy-gateway-system', '--create-namespace', '--wait', '--timeout', '10m'])
     run(['helm', 'upgrade', '--install', 'kyverno', 'kyverno/kyverno', '--version', '3.9.2', '-f', WORK / 'kyverno-values.json',
          '-n', 'kyverno', '--create-namespace', '--wait', '--timeout', '10m',
          '--set', 'admissionController.replicas=1', '--set', 'backgroundController.replicas=1',
@@ -567,7 +578,7 @@ def prerequisites(config, images):
            'spec': {'controllerName': 'gateway.envoyproxy.io/gatewayclass-controller'}})
     apply({'apiVersion': 'gateway.envoyproxy.io/v1alpha1', 'kind': 'EnvoyProxy', 'metadata': {'name': 'ma-private-proxy', 'namespace': 'ma-gateway'},
            'spec': {'provider': {'type': 'Kubernetes', 'kubernetes': {'envoyService': {'type': 'ClusterIP', 'name': 'ma-gateway'},
-                'envoyDeployment': {'pod': {'imagePullSecrets': [{'name': 'michelangelo-registry'}]}}}}}})
+                'envoyDeployment': gateway_deployment(config['envoy_image'])}}}})
     apply({'apiVersion': 'gateway.networking.k8s.io/v1', 'kind': 'Gateway', 'metadata': {'name': 'ma-gateway', 'namespace': 'ma-gateway'},
            'spec': {'gatewayClassName': 'ma-gateway', 'infrastructure': {'parametersRef': {'group': 'gateway.envoyproxy.io', 'kind': 'EnvoyProxy', 'name': 'ma-private-proxy'}},
                     'listeners': [{'name': 'http', 'protocol': 'HTTP', 'port': 8080, 'allowedRoutes': {'namespaces': {'from': 'All'}}}]}})

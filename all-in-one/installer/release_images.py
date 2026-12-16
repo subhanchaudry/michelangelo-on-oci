@@ -18,7 +18,14 @@ DIGEST = re.compile(r'sha256:[a-f0-9]{64}')
 def recipe_hash(root):
     # Hash the reviewed installer inputs only, independent of the output lock.
     root = Path(root)
-    paths = json.loads((root.parent / 'PACKAGE-FILES.json').read_text())
+    index = root.parent / 'PACKAGE-FILES.json'
+    if index.exists():
+        paths = json.loads(index.read_text())
+    else:
+        # Terraform copies only installer/ and SOURCE-MANIFEST.json to the host.
+        files = json.loads((root.parent/'SOURCE-MANIFEST.json').read_text())['files']
+        paths = set(files) - {'installer/'+name for name in
+                              ('images.lock.json', 'images.lock.sig', 'release.pub')}
     h = hashlib.sha256()
     for name in sorted(paths):
         if not name.startswith('installer/'):

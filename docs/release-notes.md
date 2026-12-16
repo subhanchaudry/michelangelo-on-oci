@@ -40,7 +40,7 @@ Before upgrading, retain the previous package, configuration, image inventory, p
 
 The distribution pins upstream commit `22f282b7641ed88af97061c66040cdc18f04347d`. Upstream 0.13 supports string trainer columns and rejects unknown column types. Kueue scheduling is not enabled. Optional SeaweedFS, GCS, and LiteLLM integrations are outside the default OCI profile.
 
-The all-in-one installer imports verified prebuilt application images into private OCIR. The release builder includes the Kubernetes protobuf compatibility flag required by this upstream version. The inherited `installer/release/platform/releases/v0.11.0/` directory supplies compatibility helpers; the v0.13.0 source manifest selects the installed application version.
+The all-in-one installer imports 24 verified GHCR images and builds and scans two additional images privately in your tenancy. The GitHub release supplies both recipes. See [installation prerequisites](installation.md). The release builder includes the Kubernetes protobuf compatibility flag required by this upstream version. The inherited `installer/release/platform/releases/v0.11.0/` directory supplies compatibility helpers; the v0.13.0 source manifest selects the installed application version.
 
 Browser sessions require sign-in after 20 minutes. The default CPU topology does not provide high availability, GPU execution, or project-level team isolation. Example workflows illustrate platform operation; customers assess model quality with their own data and evaluation criteria. Upstream features marked **Coming soon** retain that status.
 

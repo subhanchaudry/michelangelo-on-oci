@@ -12,7 +12,7 @@ The workflow images rebuild Temporal 1.24.2 (MIT) with dependency updates and us
 
 ## Caddy, KubeRay, Kyverno, and Envoy Gateway source builds
 
-The installer rebuilds Caddy 2.11.9, KubeRay 1.7.2, Kyverno 1.19.2, and Envoy Gateway 1.9.2 with pinned source commits and dependency updates. These projects use Apache-2.0; original license and applicable notice files are retained in the built images. Kyverno 1.19.2 retains the legacy ClusterPolicy behavior required by this distribution.
+The installer rebuilds Caddy 2.11.9, KubeRay 1.7.2, Kyverno 1.19.2, and Envoy Gateway 1.10.1 with pinned source commits and dependency updates. These projects use Apache-2.0; original license and applicable notice files are retained in the built images. Kyverno 1.19.2 retains the legacy ClusterPolicy behavior required by this distribution.
 
 ## SQLite source build
 
@@ -20,7 +20,7 @@ The identity, artifact-delivery, and CPU workflow images build SQLite 3.54.1 fro
 
 ## Dependencies and images
 
-Release ZIPs contain deployment source and dependency instructions; they do not bundle upstream container-image layers or downloaded Python, Go, or operating-system packages. The all-in-one installer copies approved prebuilt images by digest into the customer's private registry. The source revision and image inventory accompany each release. External dependencies remain subject to their own terms.
+Release ZIPs contain deployment source and dependency instructions; they do not bundle upstream container-image layers or downloaded Python, Go, or operating-system packages. The all-in-one installer copies 24 approved prebuilt images by digest into the customer's private registry. MySQL Router and Triton derivatives are excluded from GHCR and release assets. The installer retrieves their vendor bases by digest and builds them privately on the customer bootstrap host. Do not publish those local derivatives without a separate redistribution review. The source revision and image inventory accompany each release. External dependencies remain subject to their own terms.
 
 Dependency inputs are recorded in `DEPENDENCIES.json`, the Terraform provider lock files, and the all-in-one installer dependency locks. The installer records the executable digests it deploys. Retain the licenses and notices supplied in those components. Redistribution of built images requires reviewing their own terms, including source-availability obligations where applicable.
 
