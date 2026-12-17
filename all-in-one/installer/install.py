@@ -584,6 +584,19 @@ def prerequisites(config, images):
                     'listeners': [{'name': 'http', 'protocol': 'HTTP', 'port': 8080, 'allowedRoutes': {'namespaces': {'from': 'All'}}}]}})
 
 
+def runtime_secret_revisions():
+    revisions = {}
+    for name in ('michelangelo-mysql', 'michelangelo-artifacts',
+                 'michelangelo-mysql-ca', 'michelangelo-router-auth'):
+        current = json.loads(run(['kubectl', '-n', NS, 'get', 'secret', name, '-o', 'json'],
+                                 capture=True, sensitive=True))
+        if not current.get('data'):
+            raise RuntimeError('Required runtime Secret is empty: ' + name)
+        revisions[name] = hashlib.sha256(json.dumps(current['data'], sort_keys=True,
+                                                   separators=(',', ':')).encode()).hexdigest()
+    return revisions
+
+
 def deploy(config, source, host, images):
     if not all(config.get(name + '_image') for name in ('mysql_client', 'envoy', 'temporal_server', 'temporal_admin',
                                                              'wait_tools', 'session_store')):
@@ -600,15 +613,7 @@ def deploy(config, source, host, images):
                MYSQL_ROUTER_IMAGE_RECORD=str(WORK/'support-images.json'), MYSQL_ROUTER_SOURCE_MANIFEST=str(ROOT.parent/'SOURCE-MANIFEST.json'))
     # Existing Secrets are external to Helm. Bind their actual contents to pod
     # templates so password/key rotation also replaces processes with old env.
-    revisions = {}
-    for name in ('michelangelo-mysql', 'michelangelo-artifacts',
-                 'michelangelo-mysql-ca', 'michelangelo-router-auth'):
-        current = json.loads(run(['kubectl', '-n', NS, 'get', 'secret', name, '-o', 'json'],
-                                 capture=True, sensitive=True))
-        if not current.get('data'):
-            raise RuntimeError('Required runtime Secret is empty: ' + name)
-        revisions[name] = hashlib.sha256(json.dumps(current['data'], sort_keys=True,
-                                                   separators=(',', ':')).encode()).hexdigest()
+    revisions = runtime_secret_revisions()
     env['MA_RUNTIME_SECRET_REVISIONS'] = json.dumps(revisions, sort_keys=True)
     # Preserve checksum-verified source chart; transport is a post-render step.
     args = ['helm', 'upgrade', '--install', APP, str(source / 'helm/michelangelo'), '-n', NS,
@@ -750,8 +755,11 @@ def main():
     except Exception as error:
         if upgrade_checkpoint is not None:
             try:
-                upgrade_control.rollback(sys.modules[__name__], upgrade_checkpoint)
+                upgrade_control.rollback(sys.modules[__name__], upgrade_checkpoint, config)
                 report['rollback'] = 'application configuration restored; maintenance retained'
+            except upgrade_control.IncompatibleTarget:
+                report['rollback'] = 'incompatible data target or credentials; maintenance retained for forward recovery'
+                log('Rollback stopped before restoring resources. Verify recovery connections and retry the installer.')
             except Exception as recovery_error:
                 report['rollback'] = 'maintenance retained; recovery requires inspection: ' + type(recovery_error).__name__
         report['status'] = 'failed'

@@ -210,7 +210,56 @@ def completed_bootstrap_jobs(core):
     return sorted(found)
 
 
-def rollback(core, directory):
+class IncompatibleTarget(RuntimeError):
+    """A configuration rollback cannot restore external data or credentials."""
+
+
+def verify_data_target(core, revision, config):
+    # Use the exact stored revision, including for old or resumed checkpoints.
+    # Current chart defaults cannot tell us which database Helm would restore.
+    raw = core.run(['helm', 'get', 'values', core.APP, '-n', core.NS,
+                    '--revision', str(revision), '-o', 'json'], capture=True)
+    try:
+        values = json.loads(raw)
+        host = config['mysql_expected_hostname']
+        bucket = config['artifact_bucket']
+        if not host or not bucket or values['objectStorage']['bucket'] != bucket:
+            raise IncompatibleTarget('Rollback artifact or database target differs')
+        stores = values['temporal']['server']['config']['persistence']
+        for name in ('default', 'visibility'):
+            sql = stores[name]['sql']
+            tls = sql['tls']
+            if (sql['host'] != host or tls['serverName'] != host or
+                    tls['enabled'] is not True or tls['enableHostVerification'] is not True):
+                raise IncompatibleTarget('Rollback database or TLS target differs')
+    except (KeyError, TypeError, ValueError):
+        raise IncompatibleTarget('Incomplete rollback data target') from None
+
+
+def verify_secret_bindings(core, revision):
+    import yaml
+    from transport.render import bind_secret_revisions
+
+    raw = core.run(['helm', 'get', 'manifest', core.APP, '-n', core.NS,
+                    '--revision', str(revision)], capture=True)
+    revisions = core.runtime_secret_revisions()
+    checked = set()
+    for document in yaml.safe_load_all(raw):
+        if not document or document.get('kind') != 'Deployment':
+            continue
+        annotations = document['spec']['template']['metadata'].get('annotations', {})
+        expected = annotations.pop('checksum/runtime-secrets', None)
+        bind_secret_revisions(document, revisions)
+        actual = document['spec']['template']['metadata'].get('annotations', {}).get('checksum/runtime-secrets')
+        if actual != expected:
+            raise IncompatibleTarget('External credentials differ from the rollback revision')
+        if actual:
+            checked.add(document['metadata']['name'])
+    if not {core.APP + '-apiserver', core.APP + '-temporal-frontend'} <= checked:
+        raise IncompatibleTarget('Missing rollback credential bindings')
+
+
+def rollback(core, directory, config):
     """Restore application configuration only; never restore a database implicitly."""
     checkpoint=json.loads((directory/'checkpoint.json').read_text())
     set_gate(core,True)
@@ -221,6 +270,8 @@ def rollback(core, directory):
     revision=checkpoint.get('helm_revision')
     if not revision or not checkpoint.get('ready'):
         raise RuntimeError('No complete rollback checkpoint; maintenance retained')
+    verify_data_target(core, revision, config)
+    verify_secret_bindings(core, revision)
     if any(not terminal(x) for x in get(core,'pipelineruns.michelangelo.api').get('items',[])) or active_compute(core):
         raise RuntimeError('Rollback refuses active workflows; maintenance retained')
     bootstrap_jobs = completed_bootstrap_jobs(core)
@@ -251,6 +302,6 @@ def rollback(core, directory):
     # Helm recreates these completed setup Jobs from the checkpoint revision.
     if bootstrap_jobs:
         core.run(['kubectl', '-n', core.NS, 'delete', 'job', *bootstrap_jobs, '--wait=true', '--timeout=60s'])
-    core.run(['helm','rollback',core.APP,str(revision),'-n',core.NS,'--wait','--timeout=15m'])
+    core.run(['helm','rollback',core.APP,str(revision),'-n',core.NS,'--wait','--wait-for-jobs','--timeout=15m'])
     core.save(directory/'rollback.json',{'configuration_restored':True,'database_restored':False,'maintenance':True,'schedules_remain_paused':True})
     complete(core)
