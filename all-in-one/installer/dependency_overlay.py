@@ -114,8 +114,9 @@ def prepare_demo(source):
         'rm -rf /var/lib/apt/lists/* && apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update && '
         'apt-get purge -y linux-libc-dev libssl-dev nsight-systems-cli-2026.5.1 && '
         'apt-get -o Acquire::Retries=3 install -y --no-install-recommends '
-        'libssl3t64 openssl libbrotli1 libdbus-1-3 apt apt-utils libapt-pkg6.0t64 && '
-        'for pair in libssl3t64=3.0.13-0ubuntu3.18 openssl=3.0.13-0ubuntu3.18 libbrotli1=1.1.0-2ubuntu0.1 '
+        'libssl3t64 openssl libbrotli1 libdbus-1-3 apt apt-utils libapt-pkg6.0t64 login passwd && '
+        'for pair in login=1:4.13+dfsg1-4ubuntu3.4 passwd=1:4.13+dfsg1-4ubuntu3.4 '
+        'libssl3t64=3.0.13-0ubuntu3.18 openssl=3.0.13-0ubuntu3.18 libbrotli1=1.1.0-2ubuntu0.1 '
         'libdbus-1-3=1.14.10-4ubuntu4.2 apt=2.8.4ubuntu0.1 apt-utils=2.8.4ubuntu0.1 libapt-pkg6.0t64=2.8.4ubuntu0.1; do '
         "dpkg --compare-versions \"$(dpkg-query -W -f='${Version}' \"${pair%%=*}\")\" ge \"${pair#*=}\" || exit 1; done && "
         'rm -rf /usr/local/cuda-13.4/NsightSystems-cli-2026.5.1 /var/lib/apt/lists/*\n'

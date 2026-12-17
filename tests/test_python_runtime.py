@@ -20,6 +20,22 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(plan['build'], ['examples'])
         self.assertTrue({'training', 'prediction', 'scan'} <= set(plan['checks']))
 
+    def test_triton_shadow_security_floor(self):
+        import dependency_overlay
+        root = release.STACK / 'installer'
+        with tempfile.TemporaryDirectory() as tmp:
+            docker = Path(tmp) / 'docker'
+            docker.mkdir()
+            recipe = docker / 'support-runtime.Dockerfile'
+            recipe.write_bytes((root / 'release/platform/releases/v0.11.0/support-runtime.Dockerfile').read_bytes())
+            dependency_overlay.prepare_demo(Path(tmp))
+            stage = recipe.read_text().split('FROM ${TRITON_BASE} AS triton', 1)[1].split('\nFROM ', 1)[0]
+            install, minimums = stage.split('for pair in ', 1)
+            for package in ('login', 'passwd'):
+                self.assertIn(package, install.split('install -y --no-install-recommends ')[-1].split())
+                self.assertIn(package + '=1:4.13+dfsg1-4ubuntu3.4', minimums.split(';')[0].split())
+            self.assertIn('dpkg --compare-versions', minimums)
+
     def test_scope(self):
         for file in ('python-hardening.Dockerfile', 'sqlite_security.py', 'sqlite-security-stage.Dockerfile'):
             plan = release.select(['all-in-one/installer/' + file])
