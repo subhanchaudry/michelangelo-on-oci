@@ -9,12 +9,22 @@ def install(core, images):
     name = 'ma-publication-controller'
     labels = {'app.kubernetes.io/name': name}
     code = (Path(__file__).parent/'qualification/publication.py').read_text()
+    # envFrom is evaluated at pod creation. A restore can change the bucket
+    # and reader credentials without changing the controller image or code.
+    annotations = {'checksum/publication-code': hashlib.sha256(code.encode()).hexdigest()}
+    for kind in ('configmap', 'secret'):
+        version = core.run(['kubectl', '-n', core.NS, 'get', kind,
+                            'michelangelo-runtime-artifacts', '-o',
+                            'jsonpath={.metadata.resourceVersion}'], capture=True).strip()
+        if not version:
+            raise RuntimeError('Missing artifact configuration revision for ' + kind)
+        annotations['michelangelo.ai/artifact-' + kind + '-version'] = version
     core.apply([
         {'apiVersion':'v1','kind':'ServiceAccount','metadata':{'name':name,'namespace':core.NS}},
         {'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':name,'namespace':core.NS},
          'data':{'publication.py':code}},
         {'apiVersion':'apps/v1','kind':'Deployment','metadata':{'name':name,'namespace':core.NS},
-         'spec':{'replicas':1,'selector':{'matchLabels':labels},'template':{'metadata':{'labels':labels,'annotations':{'checksum/publication-code':hashlib.sha256(code.encode()).hexdigest()}},'spec':{
+         'spec':{'replicas':1,'selector':{'matchLabels':labels},'template':{'metadata':{'labels':labels,'annotations':annotations},'spec':{
              'serviceAccountName':name,'imagePullSecrets':[{'name':'michelangelo-registry'}],
              'nodeSelector':{'workload.oci.oracle.com/pool':'system'},
              'containers':[{'name':'reconciler','image':images['examples']['pinned'],

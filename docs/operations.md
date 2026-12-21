@@ -60,6 +60,8 @@ Use the restored database's private IPv4 address, its certificate hostname, and 
 
 Before activation, reconcile restored resource metadata and retain the application and identity database passwords in their protected runtime files. Track the restored database and retained artifact services in the recovery environment's infrastructure state, with their retention and access policies. This profile changes application connections; it does not create resources, import Terraform ownership, replay workflow history, or establish backup consistency. Keep the original environment quiescent while verifying the restored application.
 
+The publication controller reads the artifact bucket and reader credentials when its pod starts. The installer tracks both the artifact ConfigMap and Secret versions in the pod template so a restore or credential rotation triggers a rollout. After recovery, wait for the controller rollout to finish and train a new model. Confirm the new model is eligible and that its source run and artifact paths belong to the restored project. If verification fails, leave the model quarantined while investigating the controller configuration and artifact provenance.
+
 Back up this profile with the destination's protected recovery material. Update it when rotating recovered connection credentials. Removing it permits the next Terraform installation to use the original connections again; treat removal as an explicit data cutover and preserve any new writes first.
 
 ## Upgrades and recovery
