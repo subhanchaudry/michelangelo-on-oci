@@ -1,0 +1,31 @@
+---
+layout: default
+landing: true
+title: Documentation
+---
+<section class="intro">
+<div class="hero-copy">
+<div class="label">Release {{ site.release }} &nbsp; / &nbsp; Linux AMD64</div>
+<h1>Michelangelo AI<br>on Oracle Cloud</h1>
+<p>Train models, run batch predictions and serve private endpoints in your OCI tenancy. Start with Studio and sign in through OCI IAM.</p>
+<div class="actions"><a class="primary" href="installation.html">Install Michelangelo AI →</a><a href="{{ site.repo }}/releases/tag/v{{ site.release }}">Release files ↗</a></div>
+</div>
+<div class="topology">
+<div class="label">Default deployment</div>
+<p class="step"><span>01</span><b>Access</b>Studio through OCI IAM</p>
+<p class="step"><span>02</span><b>Compute</b>Private OKE · 1 system + 2 CPU nodes</p>
+<p class="step"><span>03</span><b>Data</b>MySQL HeatWave and Object Storage</p>
+<a href="architecture.html">Explore the architecture →</a>
+</div></section>
+<div class="notice"><strong>Before deploying</strong> Check regional capacity, costs and the <a href="security.html#managed-infrastructure-advisory">managed OKE advisory</a>. The default CPU configuration is designed for a shared trust boundary and does not provide high availability.</div>
+<section class="paths"><h2>Choose a deployment path</h2>
+<div class="choices">
+<section><h3>All-in-one</h3><p>Install Studio and its supporting services in an existing compartment using local Terraform or OCI Resource Manager.</p><a href="installation.html#verify-and-extract">Verify the installer →</a></section>
+<section><h3>Terraform foundation</h3><p>Provision a separate child compartment and infrastructure from your terminal. You manage application installation separately.</p><a href="installation.html#infrastructure-foundations">Review Terraform setup →</a></section>
+<section><h3>Resource Manager foundation</h3><p>Use OCI Console forms to create the infrastructure in a new child compartment. This option leaves Studio installation to you.</p><a href="installation.html#infrastructure-foundations">Review Console setup →</a></section>
+</div></section>
+<section class="next"><h2>After installation</h2><div class="actions">
+<a href="operations.html#first-workflow">Run a first workflow →</a>
+<a href="operations.html#backups-and-restoration">Plan recovery →</a>
+<a href="operations.html#verify-a-maintenance-update">Verify an upgrade →</a>
+</div></section>

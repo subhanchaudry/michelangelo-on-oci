@@ -1,13 +1,11 @@
 # Installation
 
-## Before downloading
-
-These steps apply to a published release. For 0.13.0-oci.1 the source is available for review while installation assets are pending. Proceed only when the [release page](https://github.com/subhanchaudry/michelangelo-on-oci/releases) provides the named ZIP and its checksum. Stop if either is absent. Do not substitute a branch archive or a test key.
+Use **all-in-one** for Studio and the application services. Choose [a foundation](#infrastructure-foundations) only if you plan to install and manage the application separately. Read the [managed infrastructure advisory](security.md#managed-infrastructure-advisory) before deploying.
 
 ## Prerequisites
 
 - An OCI tenancy, its home region, and an existing workload compartment for all-in-one. Foundation packages instead create a child compartment under the supplied parent.
-- Capacity for OKE nodes, a build host, MySQL, storage, public IP, and a load balancer. The complete profile defaults to one system node and two CPU workers, each with 2 OCPUs and 16 GiB memory. The CPU workers each require a 500 GiB boot volume. This leaves scheduling room for a lifecycle workflow and Triton serving to run concurrently; it is not a high-availability configuration. Increase `cpu_node_count` for additional workload concurrency. Upgrading from the former single-worker default adds one CPU instance and boot volume, with corresponding charges. GPU capacity is not required.
+- Capacity for OKE nodes, a build host, MySQL, storage, public IP, and a load balancer. The complete profile defaults to one system node and two CPU workers, each with 2 OCPUs and 16 GiB memory. The CPU workers each require a 500 GiB boot volume. This leaves scheduling room for a lifecycle workflow and Triton serving to run concurrently; it is not a high-availability configuration. Increase `cpu_node_count` for additional workload concurrency. Review node and boot volume costs before applying a change in worker count. GPU capacity is not required.
 - An OCI IAM identity domain and existing invited users identified by exact email address. The applying identity needs permissions for the infrastructure, IAM application, machine accounts, groups, policies, and dynamic group described by the source. Optional owner notifications also require access to Health Checks monitors, Monitoring alarms, and Notifications resources in the workload compartment.
 - Owner contact addresses for the separate publisher and runtime-reader machine accounts. These can use the same owned contact mailbox if your domain permits it.
 - Permission to enable public signing-verification keys on the identity domain, or confirmation they are already accessible. `enable_public_signing_certificate_access=true` changes a shared domain setting; destroy does not revert it. Private signing keys remain private.
@@ -20,35 +18,60 @@ The default hostname uses the reserved IP with `sslip.io`. For an owned `public_
 
 ## Verify and extract
 
-Keep extracted deployment workspaces and sensitive state outside the source repository.
+Use a new private directory outside the repository. The commands below require curl, unzip, shasum and OpenSSL. Stop if any check fails.
 
 The all-in-one package defaults to Kubernetes `v1.37.1`. It does not select a newer version when the regional OKE catalog changes. Confirm availability in your region before deploying. To use another compatible version, set `kubernetes_version` explicitly and review the matching OKE node image.
 
+Download the named [all-in-one release](https://github.com/subhanchaudry/michelangelo-on-oci/releases/tag/v0.13.0-oci.1) and its checksum. GitHub’s automatic source archive lacks the signed inventory.
+
 ```sh
-shasum -a 256 -c michelangelo-all-in-one-0.13.0-oci.1.zip.sha256
+set -eu
+umask 077
+base=https://github.com/subhanchaudry/michelangelo-on-oci/releases/download/v0.13.0-oci.1
+file=michelangelo-all-in-one-0.13.0-oci.1.zip
+curl -fL "$base/$file" -o "$file"
+curl -fL "$base/$file.sha256" -o "$file.sha256"
+shasum -a 256 -c "$file.sha256"
 mkdir my-site
-unzip michelangelo-all-in-one-0.13.0-oci.1.zip -d my-site
+unzip -q "$file" -d my-site
 cd my-site
 ```
 
-Obtain the ZIP and checksum from the same trusted release. A checksum detects changed bytes; it is not a publisher signature.
+The ZIP checksum detects changes. The publisher signs the image inventory. Verify the key against the [pinned fingerprint](https://github.com/subhanchaudry/michelangelo-on-oci/blob/v0.13.0-oci.1/tools/release-key.sha256) and check the inventory signature before using it.
+
+```sh
+echo '2b89870b70f7691a05907a01ee914c328b68b395bcc0d93cce20829c8dcba0fb  installer/release.pub' | shasum -a 256 -c -
+openssl dgst -sha256 -verify installer/release.pub \
+  -signature installer/images.lock.sig installer/images.lock.json
+```
+
+Expect `installer/release.pub: OK` and `Verified OK`.
 
 ## Complete deployment with local Terraform
 
-Run from the extracted all-in-one package:
+From the extracted all-in-one directory, copy the example. Edit the file before you run Terraform.
 
 ```sh
 cp terraform.tfvars.example terraform.tfvars
-# Replace every placeholder and review IAM, networking, capacity, and monitoring.
+```
+
+Replace every placeholder in `terraform.tfvars`. Set a unique `environment` and restrict `admin_cidr` to your current public IPv4 address with a `/32` prefix. Set `enable_public_signing_certificate_access=false` when public verification keys are already available. Review shared domain changes with the identity administrator.
+
+```sh
 terraform init
 terraform plan -out=deployment.tfplan
+```
+
+Review the saved plan for unexpected changes, IAM permissions and recurring charges. Apply only the reviewed plan.
+
+```sh
 terraform apply deployment.tfplan
 terraform output application_url
 ```
 
 Select the destination region and your tenancy's actual home region. Supply an existing compartment, the IAM domain URL, invited users, machine-account contact addresses, and the operator IPv4 `/32`. Set `use_resource_manager_private_endpoint=false` for local execution. An optional SSH public key enables later builder access; never supply a private key in variables.
 
-Use the named release ZIP. The automatically generated GitHub source archive does not include the signed image inventory. Verify the ZIP checksum against the release and confirm the release public key fingerprint against the reviewed source in `tools/release-key.sha256`. The bootstrap host needs access to public GHCR and its layer downloads. The installer imports 24 Linux AMD64 images by digest from GHCR. It builds MySQL Router and Triton on your bootstrap host using the supplied recipes. These two images stay in your private OCIR repository. The installer verifies the runtime reader can pull every image before entering maintenance. Keep earlier images available for rollback.
+The bootstrap host needs access to public GHCR and its layer downloads. The installer imports 24 Linux AMD64 images by digest from GHCR. It builds MySQL Router and Triton on your bootstrap host using the supplied recipes. These two images stay in your private OCIR repository. The installer verifies the runtime reader can pull every image before entering maintenance. Keep earlier images available for rollback.
 
 Before applying, confirm your rights to use [Oracle MySQL Router](https://docs.oracle.com/cd/E17952_01/mysql-router-26.10-license-gpl-en/) and [NVIDIA Triton containers](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/). Allow outbound HTTPS for Oracle Container Registry, nvcr.io, Docker Hub, GitHub releases, Trivy database downloads, upstream source and package repositories. Keep OCIR private. The two private builds require additional bootstrap time, disk space and network transfer.
 

@@ -1,5 +1,14 @@
 # Operations
 
+## First workflow
+
+1. Open the `application_url` output in a private browser window. Confirm that an anonymous request requires sign-in and an invited account returns to Studio.
+2. Open the ranking example and select **Train & Evaluate**. Submit one training run and record its run ID.
+3. When the run succeeds, check its evaluation and model artifacts. Use an eligible model for a small batch prediction and inspect the output.
+4. If you need online inference, activate a private serving target, compare a request with its batch result and deactivate the target when finished.
+
+If a step fails, retain the run ID and protected logs. Check workflow status, available CPU capacity and storage access before retrying.
+
 ## Verify a maintenance update
 
 1. Compare the proposed version to the installed inventory. Preserve the prior ZIP, private registry images, site build receipts and a consistent database and artifact checkpoint.

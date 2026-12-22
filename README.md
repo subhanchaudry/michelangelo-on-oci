@@ -1,50 +1,38 @@
-# Michelangelo on OCI
+# Michelangelo AI on Oracle Cloud Infrastructure
 
-Deploy Michelangelo AI on Oracle Cloud Infrastructure with private OKE workloads, OCI IAM sign-in, managed MySQL, Object Storage, and private Container Registry.
+Train, evaluate and serve models in your OCI tenancy. Studio uses OCI IAM for sign-in. Training, batch prediction and model serving run on private Oracle Kubernetes Engine (OKE) nodes.
 
-**Source candidate · 0.13.0-oci.1 · Michelangelo v0.13.0**
+**[Download the all-in-one installer](https://github.com/subhanchaudry/michelangelo-on-oci/releases/download/v0.13.0-oci.1/michelangelo-all-in-one-0.13.0-oci.1.zip)** · [SHA-256](https://github.com/subhanchaudry/michelangelo-on-oci/releases/download/v0.13.0-oci.1/michelangelo-all-in-one-0.13.0-oci.1.zip.sha256) · [Release 0.13.0-oci.1](https://github.com/subhanchaudry/michelangelo-on-oci/releases/tag/v0.13.0-oci.1) · [Documentation](https://subhanchaudry.github.io/michelangelo-on-oci/)
 
-> The repository contains deployment source. Signed installation packages and public container images are pending qualification. Keep existing sites on their current package until the [release assets](https://github.com/subhanchaudry/michelangelo-on-oci/releases) are published. GitHub’s automatic source ZIP lacks the signed image inventory.
+## Deploy Michelangelo AI
 
-Michelangelo on OCI brings the model lifecycle into your OCI tenancy: develop and evaluate models, preserve their lineage, run batch predictions, and serve eligible models through private endpoints.
+1. Review [capacity, IAM and networking](docs/installation.md#prerequisites) and the [OKE advisory](docs/security.md#managed-infrastructure-advisory). OCI resources incur charges.
+2. Use the [installation guide](docs/installation.md) to verify the package, configure one environment and apply with Terraform or OCI Resource Manager. GitHub’s automatic source ZIP omits the signed image inventory.
+3. Open the Terraform output `application_url` as an invited user. [Run a first workflow](docs/operations.md#first-workflow) and confirm the model and predictions are available.
 
-The distribution combines pinned upstream source with OCI deployment infrastructure and integration overlays. It provides Studio access, training and evaluation workflows, model registration, batch prediction, and private model serving. Customers operate the deployment in their own OCI tenancy.
+## Choose one package
 
-![Michelangelo on OCI architecture](docs/architecture.svg)
-
-[Runtime and distribution architectures](docs/architecture.md) · [Download diagram (PNG)](docs/architecture.png)
-
-## How the complete installation works
-
-The installer checks the signed inventory, mirrors 24 Linux AMD64 images from GitHub Container Registry (GHCR) by digest and builds MySQL Router and NVIDIA Triton privately at the site. It scans both site builds and verifies reader access before maintenance. Workloads pull from the customer’s private OCI Container Registry (OCIR).
-
-## Choose a deployment path after publication
-
-| Package | Includes | Use |
+| Download | What it creates | When to use it |
 | --- | --- | --- |
-| `michelangelo-all-in-one-0.13.0-oci.1.zip` | Infrastructure, application installation, IAM integration, and eight lifecycle examples | Complete deployment into an existing compartment |
-| `michelangelo-terraform-0.13.0-oci.1.zip` | Infrastructure foundation and a new child compartment | Local Terraform; application installation is separate |
-| `michelangelo-resource-manager-0.13.0-oci.1.zip` | Infrastructure foundation with OCI Console forms | Resource Manager; application installation is separate |
+| [All-in-one](https://github.com/subhanchaudry/michelangelo-on-oci/releases/download/v0.13.0-oci.1/michelangelo-all-in-one-0.13.0-oci.1.zip) | Studio, IAM integration, model services and infrastructure in an existing compartment | Install the complete platform |
+| [Terraform foundation](https://github.com/subhanchaudry/michelangelo-on-oci/releases/download/v0.13.0-oci.1/michelangelo-terraform-0.13.0-oci.1.zip) | Infrastructure in a new child compartment | Manage the infrastructure separately with Terraform |
+| [Resource Manager foundation](https://github.com/subhanchaudry/michelangelo-on-oci/releases/download/v0.13.0-oci.1/michelangelo-resource-manager-0.13.0-oci.1.zip) | Infrastructure in a new child compartment with Console forms | Manage the infrastructure separately through OCI |
 
-Use **all-in-one** for a complete installation. Each path owns an independent Terraform state. Do not apply multiple paths to the same resources. Foundation stacks do not automatically hand off to the all-in-one installer.
+Each package owns independent Terraform state. The foundations do not install Studio. Applying multiple packages to the same resources can cause conflicts.
 
-## Start here
+## Reference architecture
 
-1. Review [requirements and installation](docs/installation.md), including tenancy permissions, capacity, IAM, and network access.
-2. Once published, obtain the versioned package and its SHA-256 file from the repository's [Releases](https://github.com/subhanchaudry/michelangelo-on-oci/releases). Verify the checksum before extraction.
-3. Deploy from the extracted package and open the resulting `application_url`.
-4. Follow the [operations guide](docs/operations.md) for access, model workflows, monitoring, backup, and recovery.
+[![Studio access through OCI IAM with private OKE compute, MySQL, OCIR and Object Storage](docs/architecture.svg)](docs/architecture.md)
 
-## Documentation
+[Runtime design](docs/architecture.md) · [Image distribution](docs/architecture.md#image-distribution-and-trust-boundaries) · [Download PNG](docs/architecture.png)
 
-The guides cover the all-in-one installation and the separate infrastructure foundations.
+The installer mirrors 24 digest-pinned Linux AMD64 images from GitHub Container Registry and builds MySQL Router and Triton in your tenancy. Workloads pull all 26 images from private OCI Container Registry.
 
-- [Architecture](docs/architecture.md): components, request flows, and deployment boundaries.
-- [Installation](docs/installation.md): local Terraform and OCI Resource Manager instructions.
-- [Operations](docs/operations.md): lifecycle workflows, access, monitoring, upgrades, and recovery.
-- [Security and operating boundaries](docs/security.md): identity, permissions, network exposure, and site responsibilities.
-- [Release notes](docs/release-notes.md): package contents and compatibility.
-- [License](LICENSE) and [third-party notices](THIRD-PARTY-NOTICES.md).
+## Operate a site
+
+- [Operations](docs/operations.md) covers access, model workflows, monitoring, upgrades, backups and recovery.
+- [Security](docs/security.md) explains application permissions, image verification and the separate review of managed infrastructure.
+- [Release notes](docs/release-notes.md) include version compatibility, source archives and notices. See the [license](LICENSE) and [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Upstream and compatibility
 

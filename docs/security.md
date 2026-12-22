@@ -1,5 +1,11 @@
 # Security and operating boundaries
 
+## Managed infrastructure advisory
+
+The December 16, 2026 Chicago scan of nine Oracle-managed images recorded one distinct Critical and 101 distinct High findings. These include CVE-2026-33186 in the proxy client and CVE-2026-33278 in kube-proxy. The December 22 catalog and digest check found no newer build for either component. The release owner accepted the recorded risk for distribution of [0.13.0-oci.1](https://github.com/subhanchaudry/michelangelo-on-oci/releases/tag/v0.13.0-oci.1) with review by December 23, 2026.
+
+Before deployment, check [current OKE add-on versions](https://docs.oracle.com/en-us/iaas/Content/ContEng/Tasks/contengconfiguringclusteraddons-supportedversions.htm) and the exact images in your region. Document your own risk decision. A release decision does not authorize a customer deployment.
+
 ## Release decisions
 
 | Scope | Evidence to retain | When to stop |

@@ -1,0 +1,61 @@
+:root{--ink:#102c32;--green:#00665d;--line:#d5e2de;--quiet:#405960;--accent:#a83e28;--paper:#f9faf7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.66 system-ui,-apple-system,sans-serif}
+a{color:var(--green);text-underline-offset:4px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+a:hover{text-decoration-thickness:2px;color:var(--accent)}
+:focus-visible{outline:3px solid #ce562a;outline-offset:4px}
+.skip{position:absolute;left:1rem;top:-10rem;background:white;padding:1rem}
+.skip:focus{top:1rem}
+.frame{width:min(1140px,92%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.brand,nav,.actions,footer .frame{display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap}
+.bar{justify-content:space-between;padding:20px 0;gap:.5rem}
+.brand{font-weight:750;font-size:21px;letter-spacing:-.04em;gap:8px}
+.brand span{font-weight:450;color:var(--quiet)}
+.brand,.repo,nav a{text-decoration:none;color:var(--ink)}
+nav,.repo,footer{font-size:15px;font-weight:600}
+nav a{padding:10px 0 14px;border-bottom:3px solid transparent}
+nav a[aria-current],nav a:hover{border-color:var(--green);color:var(--green)}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.16;text-wrap:balance;scroll-margin-top:24px}
+h1{font-size:clamp(2.1rem,4vw,3.1rem);margin:.2em 0 .55em}
+h2{font-size:clamp(1.6rem,3vw,2rem);margin:1.6em 0 .65em}
+h3{font-size:1.28rem;margin:1.6em 0 .6em}
+p,li{overflow-wrap:anywhere}
+.intro{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:6%;padding:64px 0 48px}
+.intro h1{font-size:clamp(2.5rem,5vw,4.25rem);line-height:1.05;letter-spacing:-.055em;margin:.36em 0}
+.hero-copy p{font-size:1.15rem;color:var(--quiet);max-width:52ch;margin-bottom:1.6em}
+.label,aside strong{color:var(--accent);font-size:.79rem;font-weight:750;text-transform:uppercase;letter-spacing:.11em}
+.actions a,.topology a,.choices a{font-weight:650;font-size:16px}
+.primary{background:var(--green);color:white;padding:13px 20px;border-radius:7px;text-decoration:none}
+.primary:hover{background:var(--ink);color:white}
+.topology{background:var(--ink);color:white;border-radius:18px;padding:32px 38px}
+.topology a,.topology .label,.step span{color:#9ee5d0}
+.step{border-bottom:1px solid #3e575c;padding:0 0 16px 45px;position:relative;font-size:15px;color:#d8e6e5}
+.step b{display:block;font-size:18px;color:white}
+.step span{position:absolute;left:0;top:3px;font:600 15px/1.6 monospace}
+.notice{background:#f9eee6;border-left:4px solid var(--accent);padding:17px 24px;font-size:16px}
+.notice strong{margin-right:10px}
+.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.choices section{border-top:2px solid var(--green);display:flex;flex-direction:column}
+.choices h3{margin:1em 0 0}
+.choices p{font-size:16px;color:var(--quiet);flex:1}
+.guide{display:grid;grid-template-columns:230px minmax(0,840px);gap:5%;padding-top:48px}
+article{min-width:0}
+article h2{border-top:1px solid var(--line);padding-top:1em}
+article img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+aside>div{position:sticky;top:24px}
+aside a{display:block;line-height:1.4;font-size:15px;padding:.48em 0;text-decoration:none}
+aside a:hover{text-decoration:underline}
+ol,ul{padding-left:1.5em}
+li{margin:.5em 0}
+pre{background:var(--ink);color:#ecfffb;padding:20px;overflow:auto;border-radius:8px;font-size:15px;line-height:1.6}
+code{font-family:ui-monospace,monospace}
+:not(pre)>code{background:#e7efec;font-size:.88em;padding:2px 4px;border-radius:4px;overflow-wrap:anywhere}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;font-size:15px;text-align:left;background:white;width:100%}
+th,td{padding:12px;vertical-align:top;border:1px solid var(--line);overflow-wrap:anywhere}
+th{background:#e2efea}
+footer{margin-top:5rem;padding:32px 0;border-top:1px solid var(--line)}
+footer a:last-child{margin-left:auto}
+@media(max-width:820px){.intro,.choices,.guide{grid-template-columns:1fr;gap:26px}.intro,.guide{padding-top:30px}.intro{padding-bottom:30px}.topology{padding:24px}.bar{padding:14px 0}.brand{font-size:17px}.brand svg{width:26px}.repo,nav{font-size:14px}nav{gap:0 16px;padding-bottom:7px}nav a{padding:6px 0}.actions,footer .frame{gap:14px 20px}footer a:last-child{margin:0}aside>div{position:static}aside{border-bottom:1px solid var(--line);padding-bottom:16px}#toc{display:flex;flex-wrap:wrap;gap:0 18px}body{font-size:16px}}
+@media print{nav,footer,aside,.repo,.skip{display:none}.guide{display:block}.frame{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}}

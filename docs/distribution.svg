@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1360 670" width="1360" height="670" role="img" aria-labelledby="title desc">
+<title id="title">Michelangelo AI on OCI · Image distribution</title><desc id="desc">How the signed release reaches private workloads</desc>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path fill="#42716e" d="M0 0 L10 5 L0 10 Z"/></marker></defs>
+<g font-family="Arial, Helvetica, sans-serif">
+<rect x="0" y="0" width="1360" height="670" rx="0" fill="#fafaf7" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1360" height="112" rx="0" fill="#102c32" stroke="none" stroke-width="2"/>
+<text x="40" y="48" font-size="34" fill="white" font-weight="700">Image distribution</text>
+<text x="40" y="83" font-size="20" fill="#c5e5dd" font-weight="400">How the signed release reaches private workloads</text>
+<text x="1030" y="46" font-size="19" fill="#8ee0c4" font-weight="700">MICHELANGELO AI  /  OCI</text>
+<text x="1030" y="80" font-size="19" fill="white" font-weight="400">0.13.0-oci.1   ·   CPU</text>
+<text x="42" y="158" font-size="18" fill="#ac442d" font-weight="700">01   /   PUBLIC RELEASE</text>
+<text x="489" y="158" font-size="18" fill="#00776c" font-weight="700">02   /   CUSTOMER BOOTSTRAP HOST</text>
+<text x="994" y="158" font-size="18" fill="#00776c" font-weight="700">03   /   PRIVATE RUNTIME</text>
+<rect x="40" y="192" width="369" height="141" rx="14" fill="#ffffff" stroke="#c7d9d4" stroke-width="2"/>
+<rect x="56" y="209" width="5" height="22" rx="2" fill="#ac442d" stroke="none" stroke-width="2"/>
+<text x="72" y="228" font-size="23" fill="#102c32" font-weight="700">GitHub Releases</text>
+<text x="58" y="262" font-size="19" fill="#415e64" font-weight="400">Installer ZIP and checksums</text>
+<text x="58" y="291" font-size="19" fill="#415e64" font-weight="400">Signed image inventory</text>
+<text x="58" y="320" font-size="19" fill="#415e64" font-weight="400">Source archives and notices</text>
+<rect x="40" y="386" width="369" height="112" rx="14" fill="#ffffff" stroke="#c7d9d4" stroke-width="2"/>
+<rect x="56" y="403" width="5" height="22" rx="2" fill="#ac442d" stroke="none" stroke-width="2"/>
+<text x="72" y="422" font-size="23" fill="#102c32" font-weight="700">GitHub Container Registry</text>
+<text x="58" y="456" font-size="19" fill="#415e64" font-weight="400">24 Linux AMD64 images</text>
+<text x="58" y="485" font-size="19" fill="#415e64" font-weight="400">Pinned by digest</text>
+<rect x="460" y="176" width="476" height="387" rx="14" fill="#e4f2ed" stroke="none" stroke-width="2"/>
+<rect x="485" y="192" width="426" height="112" rx="14" fill="#ffffff" stroke="#c7d9d4" stroke-width="2"/>
+<rect x="501" y="209" width="5" height="22" rx="2" fill="#00776c" stroke="none" stroke-width="2"/>
+<text x="517" y="228" font-size="23" fill="#102c32" font-weight="700">Verify and mirror</text>
+<text x="503" y="262" font-size="19" fill="#415e64" font-weight="400">Check the pinned key and signature.</text>
+<text x="503" y="291" font-size="19" fill="#415e64" font-weight="400">Copy each approved image by digest.</text>
+<rect x="485" y="386" width="426" height="112" rx="14" fill="#ffffff" stroke="#c7d9d4" stroke-width="2"/>
+<rect x="501" y="403" width="5" height="22" rx="2" fill="#00776c" stroke="none" stroke-width="2"/>
+<text x="517" y="422" font-size="23" fill="#102c32" font-weight="700">Build and scan locally</text>
+<text x="503" y="456" font-size="19" fill="#415e64" font-weight="400">Build MySQL Router and Triton.</text>
+<text x="503" y="485" font-size="19" fill="#415e64" font-weight="400">Scan both images and record SBOMs.</text>
+<path d="M409 250 H482" stroke="#42716e" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<path d="M409 438 H443 V284 H482" stroke="#42716e" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<path d="M695 304 V383" stroke="#42716e" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="990" y="192" width="330" height="112" rx="14" fill="#ffffff" stroke="#c7d9d4" stroke-width="2"/>
+<rect x="1006" y="209" width="5" height="22" rx="2" fill="#00776c" stroke="none" stroke-width="2"/>
+<text x="1022" y="228" font-size="23" fill="#102c32" font-weight="700">Private OCIR</text>
+<text x="1008" y="262" font-size="19" fill="#415e64" font-weight="400">24 mirrored images</text>
+<text x="1008" y="291" font-size="19" fill="#415e64" font-weight="400">2 site-built images</text>
+<path d="M911 245 H987" stroke="#42716e" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<path d="M911 441 H963 V275 H987" stroke="#42716e" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="990" y="386" width="330" height="112" rx="14" fill="#ffffff" stroke="#c7d9d4" stroke-width="2"/>
+<rect x="1006" y="403" width="5" height="22" rx="2" fill="#00776c" stroke="none" stroke-width="2"/>
+<text x="1022" y="422" font-size="23" fill="#102c32" font-weight="700">Private OKE nodes</text>
+<text x="1008" y="456" font-size="19" fill="#415e64" font-weight="400">Reader credentials</text>
+<text x="1008" y="485" font-size="19" fill="#415e64" font-weight="400">Verified workload images</text>
+<path d="M1155 304 V383" stroke="#42716e" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<text x="40" y="612" font-size="19" fill="#ac442d" font-weight="700">Separate responsibility</text>
+<text x="40" y="642" font-size="19" fill="#102c32" font-weight="400">Oracle manages OKE add-ons. Review regional versions and image risk independently from the application release.</text>
+</g></svg>
